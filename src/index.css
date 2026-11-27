@@ -1,5 +1,5 @@
 /* ==========================================================================
-   INKLOOK / THE PRINT SHOP — tokens, reset, base
+   INKLOOK / THE PRINT SHOP: tokens, reset, base
    Riso-ink palette on uncoated paper. Sharp corners, hard offset shadows.
    ========================================================================== */
 
@@ -52,7 +52,8 @@ body {
   font-family: var(--font-display);
   font-size: 1.0625rem;
   line-height: 1.5;
-  overflow-x: hidden;
+  /* no overflow on body: html clips sideways overflow, and an overflow value
+     here would make body a scroll container and break position: sticky */
   -webkit-font-smoothing: antialiased;
 }
 

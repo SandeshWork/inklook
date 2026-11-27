@@ -4,18 +4,19 @@ import Reveal from "./Reveal.jsx";
 const tilt = [-2.5, 1.8, -1.2];
 const duo = ["pink", "blue", "yellow"];
 
-export default function Posters() {
+export default function Posters({ tag = "Off the press", headingLevel = "h2" }) {
+  const Heading = headingLevel;
   return (
-    <section id="work" className="section posters">
+    <section className="section posters">
       <div className="wrap">
         <header className="head head--split">
           <div>
-            <p className="tag">Sheet 08 — Off the press</p>
-            <h2 className="h2">
+            <p className="tag">{tag}</p>
+            <Heading className="h2">
               Work that left <em>the building.</em>
-            </h2>
+            </Heading>
           </div>
-          {/* Fictional showcase projects — replace with real InkLook work. */}
+          {/* PLACEHOLDER: fictional showcase projects. Replace with real InkLook work. */}
           <p className="head__aside mono">
             Concept projects shown for illustration.
           </p>

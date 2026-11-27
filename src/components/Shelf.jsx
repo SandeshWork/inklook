@@ -1,34 +1,57 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { productCategories } from "../data/siteData.js";
 
 const tilts = [-3, 2, -1.5, 3, -2.5];
 const duos = ["pink", "blue", "yellow", "red", "blue"];
 
-export default function Shelf() {
-  const [active, setActive] = useState(0);
+// On the Products page the active category lives in the URL (?cat=slug) so it
+// can be shared and survives back/forward. Elsewhere it is local state.
+function useCategory(syncUrl, initialSlug) {
+  const [params, setParams] = useSearchParams();
+  const [local, setLocal] = useState(() =>
+    Math.max(0, productCategories.findIndex((c) => c.slug === initialSlug)),
+  );
+  if (!syncUrl) return [local, setLocal];
+  const i = productCategories.findIndex((c) => c.slug === params.get("cat"));
+  const set = (n) =>
+    setParams({ cat: productCategories[n].slug }, { replace: true, preventScrollReset: true });
+  return [i < 0 ? 0 : i, set];
+}
+
+export default function Shelf({ tag = "The stockroom", syncUrl = false, initialSlug, headingLevel = "h2" }) {
+  const [active, setActive] = useCategory(syncUrl, initialSlug);
   const reduce = useReducedMotion();
   const cat = productCategories[active];
+  const Heading = headingLevel;
+
+  const onKey = (e) => {
+    const n = productCategories.length;
+    if (e.key === "ArrowRight") setActive((active + 1) % n);
+    if (e.key === "ArrowLeft") setActive((active - 1 + n) % n);
+  };
 
   return (
-    <section id="products" className="section shelf">
+    <section className="section shelf">
       <div className="wrap">
         <header className="head head--split">
           <div>
-            <p className="tag">Sheet 05 — The stockroom</p>
-            <h2 className="h2">
-              If it can carry a logo, <em>we&rsquo;ve made it.</em>
-            </h2>
+            <p className="tag">{tag}</p>
+            <Heading className="h2">
+              If it can carry a logo, <em>it&rsquo;s on the list.</em>
+            </Heading>
           </div>
-          <div className="tabs" role="tablist" aria-label="Product categories">
+          <div className="tabs" role="tablist" aria-label="Product categories" onKeyDown={onKey}>
             {productCategories.map((c, i) => (
               <button
-                key={c.label}
+                key={c.slug}
                 role="tab"
                 type="button"
-                id={`tab-${i}`}
+                id={`tab-${c.slug}`}
                 aria-selected={i === active}
                 aria-controls="shelf-panel"
+                tabIndex={i === active ? 0 : -1}
                 className={`tab ${i === active ? "is-on" : ""}`}
                 onClick={() => setActive(i)}
               >
@@ -38,10 +61,10 @@ export default function Shelf() {
           </div>
         </header>
 
-        <div id="shelf-panel" role="tabpanel" aria-labelledby={`tab-${active}`}>
+        <div id="shelf-panel" role="tabpanel" aria-labelledby={`tab-${cat.slug}`}>
           <AnimatePresence mode="wait">
             <motion.ul
-              key={cat.label}
+              key={cat.slug}
               className="shelf__grid"
               initial="hidden"
               animate="show"
@@ -74,7 +97,7 @@ export default function Shelf() {
                   <div className="tagcard__meta">
                     <span>{item.name}</span>
                     <span className="tagcard__sku">
-                      SKU {cat.label.slice(0, 2).toUpperCase()}-{String(i + 1).padStart(3, "0")}
+                      {cat.label.slice(0, 2).toUpperCase()}-{String(i + 1).padStart(3, "0")}
                     </span>
                   </div>
                 </motion.li>

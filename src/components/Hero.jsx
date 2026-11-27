@@ -1,13 +1,14 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, MoveHorizontal, RotateCcw } from "lucide-react";
-import MerchSVG from "./MerchSVG.jsx";
+import MockupCanvas from "./MockupCanvas.jsx";
 
 const pulls = [
-  { garment: "#F7F2E6", ink: "#141210", offset: "#FF48B0", name: "black + pink" },
-  { garment: "#0078BF", ink: "#FFFFFF", offset: "#FFE800", name: "white + yellow" },
-  { garment: "#1B1916", ink: "#FF48B0", offset: "#0078BF", name: "pink + blue" },
-  { garment: "#FFE800", ink: "#141210", offset: "#FF4F28", name: "black + red" },
+  { garment: "#F7F4EE", ink: "#FF48B0", name: "pink on white" },
+  { garment: "#2B78C2", ink: "#FFFFFF", name: "white on blue" },
+  { garment: "#2A2826", ink: "#FFE800", name: "yellow on black" },
+  { garment: "#FFE433", ink: "#141210", name: "black on yellow" },
 ];
 
 function Misregistered({ children, className }) {
@@ -45,7 +46,7 @@ export default function Hero() {
     <section id="top" className="hero" onPointerMove={onMove}>
       <div className="hero__meta" aria-hidden="true">
         <span>JOB Nº IL-2026</span>
-        <span>SHEET 01 / 12</span>
+        <span>SHEET 01 / 09</span>
         <span>3-COLOUR SCREEN PRINT</span>
         <span className="hero__reg">⊕</span>
       </div>
@@ -76,12 +77,12 @@ export default function Hero() {
           </p>
 
           <div className="hero__actions">
-            <a href="#contact" className="btn btn--ink">
+            <Link to="/contact" className="btn btn--ink">
               Start a project <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-            <a href="#configurator" className="btn btn--paper">
-              Build your merch
-            </a>
+            </Link>
+            <Link to="/studio" className="btn btn--paper">
+              Mock up your logo
+            </Link>
           </div>
         </div>
 
@@ -96,24 +97,23 @@ export default function Hero() {
           <div className={`press__frame ${done ? "is-done" : ""}`}>
             <div className="press__mesh" aria-hidden="true" />
             <div className="press__tee">
-              <MerchSVG
-                product="tee"
-                garment={colour.garment}
-                printed={false}
+              <MockupCanvas
+                item="tee"
+                blankHex={colour.garment}
+                inkHex={colour.ink}
                 className="press__blank"
-                title="Blank T-shirt on the press"
+                label="Blank T-shirt on the press"
               />
               <div
                 className="press__ink"
                 style={{ clipPath: `inset(0 ${100 - progress}% 0 0)` }}
               >
-                <MerchSVG
-                  product="tee"
-                  garment={colour.garment}
-                  ink={colour.ink}
-                  offsetInk={colour.offset}
+                <MockupCanvas
+                  item="tee"
+                  blankHex={colour.garment}
+                  inkHex={colour.ink}
                   text="INKLOOK"
-                  title="T-shirt printed with the InkLook mark"
+                  label="T-shirt printed with the InkLook mark"
                 />
               </div>
             </div>

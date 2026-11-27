@@ -1,5 +1,5 @@
 /* ==========================================================================
-   INKLOOK / THE PRINT SHOP — section styles
+   INKLOOK / THE PRINT SHOP: section styles
    Style: neo-brutalist print studio (riso inks, misregistration, hard shadows)
    ========================================================================== */
 
@@ -1365,7 +1365,7 @@
 }
 
 .process--pinned {
-  height: 340vh;
+  /* height is set inline from the measured track width */
   padding: 0;
   overflow: visible;
 }

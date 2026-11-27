@@ -1,13 +1,37 @@
 import { siteImages } from "./siteImages.js";
 
+// Every piece of copy on the site lives here.
+// Anything marked PLACEHOLDER is not real yet. See PLACEHOLDERS.md for the full list.
+
+export const company = {
+  name: "InkLook",
+  tagline: "Merchandise. Gifting. Events.",
+  email: "hello@inklook.example", // PLACEHOLDER: real enquiry inbox
+  phone: "", // PLACEHOLDER: optional phone or WhatsApp number
+  city: "", // PLACEHOLDER: city / service area, e.g. "Pune, shipping across India"
+  socials: [
+    // PLACEHOLDER: real profile URLs. Links with an empty href are hidden.
+    { label: "Instagram", href: "" },
+    { label: "LinkedIn", href: "" },
+  ],
+};
+
 export const navLinks = [
-  { label: "Services", href: "#services" },
-  { label: "Products", href: "#products" },
-  { label: "Our Work", href: "#work" },
-  { label: "How It Works", href: "#process" },
-  { label: "About", href: "#about" },
+  { label: "Services", to: "/services" },
+  { label: "Products", to: "/products" },
+  { label: "Mock-up Studio", to: "/studio" },
+  { label: "Our Work", to: "/work" },
+  { label: "How It Works", to: "/process" },
+  { label: "About", to: "/about" },
 ];
 
+export const footerLinks = [
+  ...navLinks,
+  { label: "Events", to: "/events" },
+  { label: "Get a quote", to: "/contact" },
+];
+
+// PLACEHOLDER: real client names (or swap the text tape for logo images).
 export const trustClients = [
   "Client 01",
   "Client 02",
@@ -23,7 +47,13 @@ export const services = [
     icon: "Shirt",
     title: "Custom Merchandise",
     description:
-      "T-shirts, hoodies, jackets, caps, bags and more — customized around your brand.",
+      "T-shirts, hoodies, jackets, caps, bags and more, customised around your brand.",
+    details: [
+      "T-shirts, hoodies, jackets and polos",
+      "Caps, bags and accessories",
+      "Designed around your brand, not just a logo",
+    ],
+    // PLACEHOLDER: print methods offered (screen print, embroidery, DTF...) not stated yet
   },
   {
     number: "02",
@@ -31,6 +61,11 @@ export const services = [
     title: "Corporate Gifting",
     description:
       "Curated gift kits for employees, clients, partners and communities.",
+    details: [
+      "Onboarding and welcome kits",
+      "Festive and milestone gifting",
+      "Client and partner thank-yous",
+    ],
   },
   {
     number: "03",
@@ -38,65 +73,75 @@ export const services = [
     title: "Event Merchandise",
     description:
       "Branded merchandise for conferences, meetups, hackathons, launches and community events.",
+    details: [
+      "Attendee, speaker and volunteer kits",
+      "Lanyards, badges and wristbands",
+      "Delivered to the venue on time",
+    ],
   },
   {
     number: "04",
     icon: "PackageCheck",
     title: "Fulfilment",
     description:
-      "From sourcing and production to packaging, warehousing and delivery — handled end to end.",
+      "From sourcing and production to packaging, warehousing and delivery, handled end to end.",
+    details: [
+      "Kitting and custom packaging",
+      "Storage for repeat orders",
+      "Delivery to offices, venues or home addresses",
+    ],
   },
 ];
 
 export const productCategories = [
   {
+    slug: "apparel",
     label: "Apparel",
     items: [
       { name: "T-Shirts", image: siteImages.productTshirt },
       { name: "Hoodies", image: siteImages.productHoodie },
       { name: "Jackets", image: siteImages.apparel },
-      { name: "Polos", image: siteImages.productTshirt },
+      { name: "Polos", image: siteImages.productTshirt }, // PLACEHOLDER image (reuses T-shirt)
       { name: "Caps", image: siteImages.productCap },
     ],
   },
   {
+    slug: "event-essentials",
     label: "Event Essentials",
     items: [
       { name: "Lanyards", image: siteImages.productLanyard },
-      { name: "ID Cards", image: siteImages.productLanyard },
-      { name: "Badges", image: siteImages.heroBadge },
+      { name: "ID Cards", image: siteImages.productLanyard }, // PLACEHOLDER image
+      { name: "Badges", image: siteImages.heroBadge }, // PLACEHOLDER image
       { name: "Tote Bags", image: siteImages.productTote },
-      { name: "Wristbands", image: siteImages.productLanyard },
+      { name: "Wristbands", image: siteImages.productLanyard }, // PLACEHOLDER image
     ],
   },
   {
+    slug: "brand-essentials",
     label: "Brand Essentials",
     items: [
       { name: "Stickers", image: siteImages.productSticker },
       { name: "Notebooks", image: siteImages.productNotebook },
       { name: "Bottles", image: siteImages.productBottle },
       { name: "Mugs", image: siteImages.productMug },
-      { name: "Desk Accessories", image: siteImages.productNotebook },
+      { name: "Desk Accessories", image: siteImages.productNotebook }, // PLACEHOLDER image
     ],
   },
   {
+    slug: "premium-gifting",
     label: "Premium Gifting",
     items: [
       { name: "Gift Boxes", image: siteImages.productGiftBox },
       { name: "Tech Kits", image: siteImages.gifting },
-      { name: "Employee Kits", image: siteImages.productGiftBox },
-      { name: "Partner Gifts", image: siteImages.gifting },
-      { name: "Custom Hampers", image: siteImages.productGiftBox },
+      { name: "Employee Kits", image: siteImages.productGiftBox }, // PLACEHOLDER image
+      { name: "Partner Gifts", image: siteImages.gifting }, // PLACEHOLDER image
+      { name: "Custom Hampers", image: siteImages.productGiftBox }, // PLACEHOLDER image
     ],
   },
 ];
 
 export const processSteps = [
-  {
-    number: "01",
-    title: "Brief",
-    description: "Tell us what you're building.",
-  },
+  { number: "01", title: "Brief", description: "Tell us what you're building." },
   {
     number: "02",
     title: "Design",
@@ -105,8 +150,7 @@ export const processSteps = [
   {
     number: "03",
     title: "Source",
-    description:
-      "We find the right products, materials and production methods.",
+    description: "We find the right products, materials and production methods.",
   },
   {
     number: "04",
@@ -122,9 +166,12 @@ export const processSteps = [
     number: "06",
     title: "Deliver",
     description:
-      "We get it where it needs to go — offices, events or individual addresses.",
+      "We get it where it needs to go: offices, events or individual addresses.",
   },
 ];
+
+// PLACEHOLDER: typical lead times per stage, minimum order quantities and pricing
+// are not stated anywhere on the site yet.
 
 export const eventChecklist = [
   "Attendee T-shirts",
@@ -138,10 +185,10 @@ export const eventChecklist = [
   "Swag boxes",
 ];
 
-// Fictional showcase projects. Replace with real InkLook work once available —
-// do not present these as claims about actual clients.
+// PLACEHOLDER: fictional showcase projects. Replace with real InkLook work.
 export const projects = [
   {
+    slug: "community-event-kit",
     title: "Community Event Kit",
     category: "EVENT MERCHANDISE",
     description:
@@ -149,6 +196,7 @@ export const projects = [
     image: siteImages.projectOne,
   },
   {
+    slug: "developer-welcome-kit",
     title: "Developer Welcome Kit",
     category: "CORPORATE / COMMUNITY",
     description:
@@ -156,6 +204,7 @@ export const projects = [
     image: siteImages.projectTwo,
   },
   {
+    slug: "conference-swag-system",
     title: "Conference Swag System",
     category: "EVENT EXPERIENCE",
     description:
@@ -178,7 +227,7 @@ export const whyReasons = [
   {
     title: "End-to-end execution",
     description:
-      "Design, sourcing, production, packaging and delivery — handled through one partner.",
+      "Design, sourcing, production, packaging and delivery, handled through one partner.",
   },
   {
     title: "Built for fast-moving teams",
@@ -192,23 +241,31 @@ export const whyReasons = [
   },
 ];
 
-// Placeholder testimonials — replace with real client quotes once available.
+// PLACEHOLDER: replace with real client quotes (with permission to publish).
 export const testimonials = [
   {
     quote:
-      "Placeholder testimonial — replace with a real client quote about working with InkLook.",
+      "Placeholder testimonial. Replace with a real client quote about working with InkLook.",
     name: "Client Name",
     role: "Role",
     company: "Company",
   },
   {
     quote:
-      "Placeholder testimonial — replace with a real client quote about the merchandise experience.",
+      "Placeholder testimonial. Replace with a real client quote about the merchandise experience.",
     name: "Client Name",
     role: "Role",
     company: "Company",
   },
 ];
+
+// PLACEHOLDER: company story for the About page (founding year, founders, where
+// production happens, team size). Keep it factual; nothing here is published until filled.
+export const about = {
+  story: "",
+  founded: "",
+  team: [],
+};
 
 export const quoteNeedOptions = [
   "Event Merchandise",

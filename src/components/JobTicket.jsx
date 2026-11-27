@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   motion,
   useMotionValueEvent,
@@ -47,35 +47,67 @@ function Ticket({ step, i, stamped }) {
   );
 }
 
-export default function JobTicket() {
+export default function JobTicket({ sheet = "How it works", headingLevel = "h2" }) {
   const wide = useWide();
   const reduce = useReducedMotion();
   const pinned = wide && !reduce;
-  const ref = useRef(null);
-  const [active, setActive] = useState(pinned ? -1 : processSteps.length);
+  const sectionRef = useRef(null);
+  const trackRef = useRef(null);
+  const [distance, setDistance] = useState(0);
+  const [active, setActive] = useState(-1);
+  const Heading = headingLevel;
 
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const x = useTransform(scrollYProgress, [0, 1], ["0%", "-62%"]);
+  // Measure how far the track must travel so the last ticket lands fully in
+  // view. The section is exactly one viewport tall plus that distance, which
+  // removes the empty scroll that a fixed height produced.
+  useLayoutEffect(() => {
+    if (!pinned || !trackRef.current) return;
+    const measure = () => {
+      const track = trackRef.current;
+      if (!track) return;
+      setDistance(Math.max(0, track.scrollWidth - window.innerWidth));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(trackRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [pinned]);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end end"],
+  });
+  const x = useTransform(scrollYProgress, [0, 1], [0, -distance]);
 
   useMotionValueEvent(scrollYProgress, "change", (v) => {
-    if (pinned) setActive(Math.floor(v * (processSteps.length + 0.6)) - 1);
+    if (!pinned) return;
+    // Stamp a ticket once it has travelled into the left half of the screen.
+    setActive(Math.min(processSteps.length - 1, Math.floor(v * processSteps.length + 0.35)));
   });
 
   return (
     <section
-      id="process"
-      ref={ref}
+      ref={sectionRef}
       className={`process ${pinned ? "process--pinned" : ""}`}
+      style={pinned ? { height: `calc(100vh + ${distance}px)` } : undefined}
     >
       <div className="process__sticky">
         <div className="wrap process__head">
-          <p className="tag tag--light">Sheet 06 — How it works</p>
-          <h2 className="h2 h2--light">
+          <p className="tag tag--light">{sheet}</p>
+          <Heading className="h2 h2--light">
             From idea <em>to doorstep.</em>
-          </h2>
+          </Heading>
           <p className="process__sub">One partner. The entire merchandise journey.</p>
         </div>
-        <motion.ol className="process__track" style={pinned ? { x } : undefined}>
+        <motion.ol
+          ref={trackRef}
+          className="process__track"
+          style={pinned ? { x } : undefined}
+        >
           {processSteps.map((s, i) => (
             <Ticket key={s.number} step={s} i={i} stamped={!pinned || i <= active} />
           ))}

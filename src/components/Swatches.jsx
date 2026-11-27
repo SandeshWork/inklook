@@ -10,15 +10,16 @@ const inks = [
   { cls: "red", code: "IL-032 BRIGHT RED" },
 ];
 
-export default function Swatches() {
+export default function Swatches({ tag = "Services", showDetails = false, headingLevel = "h2" }) {
+  const Heading = headingLevel;
   return (
-    <section id="services" className="section">
+    <section className="section">
       <div className="wrap">
         <header className="head">
-          <p className="tag">Sheet 03 — Services</p>
-          <h2 className="h2">
+          <p className="tag">{tag}</p>
+          <Heading className="h2">
             Merchandise, <em>without</em> the headache.
-          </h2>
+          </Heading>
         </header>
 
         <ul className="swatches">
@@ -35,6 +36,13 @@ export default function Swatches() {
                   <span className="swatch__code">{ink.code}</span>
                   <h3>{s.title}</h3>
                   <p>{s.description}</p>
+                  {showDetails && (
+                    <ul className="swatch__list">
+                      {s.details.map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </Reveal>
             );

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { quoteNeedOptions, quoteQuantityOptions } from "../data/siteData.js";
-import { PREFILL_EVENT } from "./Configurator.jsx";
 
 const initial = { name: "", email: "", company: "", need: "", quantity: "", details: "" };
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -63,23 +63,24 @@ function ChipGroup({ name, legend, options, value, onChange, error }) {
   );
 }
 
-export default function WorkOrder() {
+export default function WorkOrder({ tag = "Work order", headingLevel = "h2" }) {
+  const Heading = headingLevel;
   const reduce = useReducedMotion();
-  const [form, setForm] = useState(initial);
+  const location = useLocation();
+  const prefill = location.state?.prefill;
+  const [form, setForm] = useState(() => ({ ...initial, ...prefill }));
   const [errors, setErrors] = useState({});
   const [orderNo, setOrderNo] = useState(null);
-  const [flash, setFlash] = useState(false);
+  const [flash, setFlash] = useState(Boolean(prefill));
   const formRef = useRef(null);
 
+  // A proof sent from the Mock-up Studio (or an event CTA) arrives as router
+  // state. Flash the slip briefly so people see it was filled in for them.
   useEffect(() => {
-    const onPrefill = (e) => {
-      setForm((f) => ({ ...f, ...e.detail }));
-      setFlash(true);
-      setTimeout(() => setFlash(false), 1600);
-    };
-    window.addEventListener(PREFILL_EVENT, onPrefill);
-    return () => window.removeEventListener(PREFILL_EVENT, onPrefill);
-  }, []);
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(false), 1800);
+    return () => clearTimeout(t);
+  }, [flash]);
 
   const set = (field) => (v) => {
     setForm((f) => ({ ...f, [field]: v }));
@@ -96,7 +97,7 @@ export default function WorkOrder() {
       formRef.current?.querySelector(`[name="${first}"]`)?.focus();
       return;
     }
-    // No backend yet — replace with a real submission (API, form service).
+    // PLACEHOLDER: no backend yet. Replace with a real submission (API, form service).
     console.log("InkLook work order:", form);
     setOrderNo(`IL-${Math.floor(1000 + Math.random() * 9000)}`);
   };
@@ -107,13 +108,13 @@ export default function WorkOrder() {
   });
 
   return (
-    <section id="contact" className="section order">
+    <section className="section order">
       <div className="wrap order__grid">
         <div className="order__intro">
-          <p className="tag">Sheet 10 — Work order</p>
-          <h2 className="h2">
+          <p className="tag">{tag}</p>
+          <Heading className="h2">
             Tell us what <em>you&rsquo;re building.</em>
-          </h2>
+          </Heading>
           <p className="lede">
             Fill in the slip. A real person reads every one and comes back with
             ideas, options and a quote.
@@ -156,6 +157,12 @@ export default function WorkOrder() {
             </div>
           ) : (
             <form ref={formRef} onSubmit={submit} noValidate className="slip__form">
+              {prefill?.proof && (
+                <figure className="slip__proof">
+                  <img src={prefill.proof} alt="Your mock-up from the Mock-up Studio" />
+                  <figcaption className="mono">Proof attached from the Mock-up Studio</figcaption>
+                </figure>
+              )}
               <div className="slip__row">
                 <Line id="name" label="Name" error={errors.name}>
                   <input id="name" name="name" className="input" autoComplete="name" value={form.name} onChange={onInput("name")} {...aria("name")} />

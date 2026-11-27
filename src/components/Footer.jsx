@@ -1,7 +1,9 @@
+import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
-import { navLinks } from "../data/siteData.js";
+import { company, footerLinks } from "../data/siteData.js";
 
 export default function Footer() {
+  const socials = company.socials.filter((s) => s.href);
   return (
     <footer className="footer">
       <svg aria-hidden="true" className="footer__drips" viewBox="0 0 1000 80" preserveAspectRatio="none">
@@ -15,25 +17,36 @@ export default function Footer() {
           </h2>
           <p className="cta__sub">
             Whether you&rsquo;re planning an event, launching a brand, welcoming a
-            new team or building a community — let&rsquo;s make something memorable.
+            new team or building a community, let&rsquo;s make something memorable.
           </p>
-          <a href="#contact" className="btn btn--yellow">
+          <Link to="/contact" className="btn btn--yellow">
             Start a project <ArrowUpRight size={18} aria-hidden="true" />
-          </a>
+          </Link>
         </div>
 
         <div className="footer__cols">
           <nav aria-label="Footer">
-            {navLinks.map((l) => (
-              <a key={l.href} href={l.href}>
+            {footerLinks.map((l) => (
+              <Link key={l.to} to={l.to}>
                 {l.label}
-              </a>
+              </Link>
             ))}
           </nav>
-          <div className="mono">
-            <a href="mailto:hello@inklook.example">hello@inklook.example</a>
-            <p>Merchandise. Gifting. Events.</p>
-            <p>© 2026 InkLook. All rights reserved.</p>
+          <div className="mono footer__contact">
+            <a href={`mailto:${company.email}`}>{company.email}</a>
+            {company.phone && <a href={`tel:${company.phone.replace(/\s/g, "")}`}>{company.phone}</a>}
+            {company.city && <p>{company.city}</p>}
+            {socials.length > 0 && (
+              <p className="footer__socials">
+                {socials.map((s) => (
+                  <a key={s.label} href={s.href} target="_blank" rel="noreferrer">
+                    {s.label}
+                  </a>
+                ))}
+              </p>
+            )}
+            <p>{company.tagline}</p>
+            <p>© {new Date().getFullYear()} InkLook. All rights reserved.</p>
           </div>
         </div>
       </div>

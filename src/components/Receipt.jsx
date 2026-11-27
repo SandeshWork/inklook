@@ -1,18 +1,20 @@
 import { motion, useReducedMotion } from "framer-motion";
+import { Link } from "react-router-dom";
 import { ArrowUpRight, Check } from "lucide-react";
 import { eventChecklist } from "../data/siteData.js";
 import { siteImages } from "../data/siteImages.js";
 
-export default function Receipt() {
+export default function Receipt({ tag = "Running an event?", headingLevel = "h2" }) {
+  const Heading = headingLevel;
   const reduce = useReducedMotion();
   return (
-    <section id="events" className="section events">
+    <section className="section events">
       <div className="wrap events__grid">
         <div className="events__copy">
-          <p className="tag">Sheet 07 — Running an event?</p>
-          <h2 className="h2">
+          <p className="tag">{tag}</p>
+          <Heading className="h2">
             We&rsquo;ve got the <em>swag</em> covered.
-          </h2>
+          </Heading>
           <p className="lede">
             From 100-person meetups to large-scale conferences, InkLook helps
             manage your merchandise requirements from start to finish.
@@ -26,9 +28,9 @@ export default function Receipt() {
               height="1000"
             />
           </figure>
-          <a href="#contact" className="btn btn--pink">
+          <Link to="/contact" state={{ prefill: { need: "Event Merchandise" } }} className="btn btn--pink">
             Plan my event merchandise <ArrowUpRight size={18} aria-hidden="true" />
-          </a>
+          </Link>
         </div>
 
         <div className="receipt" aria-label="Event merchandise checklist">

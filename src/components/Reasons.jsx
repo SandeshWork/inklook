@@ -1,17 +1,18 @@
-import { whyReasons, testimonials } from "../data/siteData.js";
-import Reveal from "./Reveal.jsx";
+import { whyReasons } from "../data/siteData.js";
+import Notes from "./Notes.jsx";
 
 const floods = ["pink", "blue", "yellow", "red", "green"];
 
-export default function Reasons() {
+export default function Reasons({ tag = "Why InkLook", showNotes = false, headingLevel = "h2" }) {
+  const Heading = headingLevel;
   return (
     <section className="section reasons">
       <div className="wrap">
         <header className="head">
-          <p className="tag">Sheet 09 — Why InkLook</p>
-          <h2 className="h2 h2--xl">
+          <p className="tag">{tag}</p>
+          <Heading className="h2 h2--xl">
             Merchandise shouldn&rsquo;t feel like an <s>afterthought.</s>
-          </h2>
+          </Heading>
         </header>
 
         <ol className="reasons__list">
@@ -24,23 +25,7 @@ export default function Reasons() {
           ))}
         </ol>
 
-        {/* Placeholder testimonials — replace with real client quotes. */}
-        <div className="notes">
-          {testimonials.map((t, i) => (
-            <Reveal
-              as="figure"
-              key={i}
-              rotate={i % 2 ? 2 : -2}
-              delay={i * 0.08}
-              className={`note note--${i % 2 ? "blue" : "yellow"}`}
-            >
-              <blockquote>&ldquo;{t.quote}&rdquo;</blockquote>
-              <figcaption>
-                — {t.name}, {t.role} · {t.company}
-              </figcaption>
-            </Reveal>
-          ))}
-        </div>
+        {showNotes && <Notes />}
       </div>
     </section>
   );

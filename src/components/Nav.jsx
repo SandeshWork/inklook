@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
+import { Link, NavLink } from "react-router-dom";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { navLinks } from "../data/siteData.js";
 
 export function Logo({ className = "" }) {
   return (
-    <a href="#top" className={`logo ${className}`} aria-label="InkLook, back to top">
+    <Link to="/" className={`logo ${className}`} aria-label="InkLook home">
       <span className="logo__dot" aria-hidden="true" />
       INK<span className="logo__look">LOOK</span>
-    </a>
+    </Link>
   );
 }
 
@@ -31,14 +32,14 @@ export default function Nav() {
         <Logo />
         <nav aria-label="Primary" className="nav__links">
           {navLinks.map((l) => (
-            <a key={l.href} href={l.href}>
+            <NavLink key={l.to} to={l.to}>
               {l.label}
-            </a>
+            </NavLink>
           ))}
         </nav>
-        <a href="#contact" className="btn btn--pink btn--sm nav__cta">
+        <Link to="/contact" className="btn btn--pink btn--sm nav__cta">
           Get a quote
-        </a>
+        </Link>
         <button
           type="button"
           className="nav__toggle"
@@ -52,11 +53,11 @@ export default function Nav() {
       </div>
       {open && (
         <nav id="mobile-menu" aria-label="Mobile" className="nav__mobile">
-          {[...navLinks, { label: "Get a quote", href: "#contact" }].map((l, i) => (
-            <a key={l.href} href={l.href} onClick={() => setOpen(false)}>
+          {[...navLinks, { label: "Get a quote", to: "/contact" }].map((l, i) => (
+            <NavLink key={l.to} to={l.to} onClick={() => setOpen(false)}>
               <span>{String(i + 1).padStart(2, "0")}</span>
               {l.label}
-            </a>
+            </NavLink>
           ))}
         </nav>
       )}

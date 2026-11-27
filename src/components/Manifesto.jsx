@@ -3,7 +3,7 @@ import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion
 
 const lines = [
   "We don't just print your logo on a T-shirt.",
-  "We help create branded experiences — from the first product idea to the moment it lands in someone's hands.",
+  "We help create branded experiences, from the first product idea to the moment it lands in someone's hands.",
 ];
 
 function Word({ children, progress, range }) {
@@ -15,7 +15,7 @@ function Word({ children, progress, range }) {
   );
 }
 
-export default function Manifesto() {
+export default function Manifesto({ tag = "More than merchandise", id }) {
   const ref = useRef(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -25,9 +25,9 @@ export default function Manifesto() {
   const words = lines.join(" ").split(" ");
 
   return (
-    <section id="about" className="manifesto" ref={ref}>
+    <section id={id} className="manifesto" ref={ref}>
       <div className="wrap">
-        <p className="tag">Sheet 02 — More than merchandise</p>
+        <p className="tag">{tag}</p>
         <p className="manifesto__text">
           {reduce
             ? lines.join(" ")
