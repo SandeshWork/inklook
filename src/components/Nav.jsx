@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Link, NavLink } from "react-router-dom";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { Menu, X } from "lucide-react";
@@ -7,8 +8,11 @@ import { navLinks } from "../data/siteData.js";
 export function Logo({ className = "" }) {
   return (
     <Link to="/" className={`logo ${className}`} aria-label="InkLook home">
-      <span className="logo__dot" aria-hidden="true" />
-      INK<span className="logo__look">LOOK</span>
+      <img src="/inklook-logo-160.webp" alt="" width="44" height="44" className="logo__mark" />
+      <span className="logo__word">
+        INKLOOK
+        <small>Design your merch</small>
+      </span>
     </Link>
   );
 }
@@ -37,9 +41,9 @@ export default function Nav() {
             </NavLink>
           ))}
         </nav>
-        <Link to="/contact" className="btn btn--pink btn--sm nav__cta">
-          Get a quote
-        </Link>
+        <Button asChild size="sm" variant="brand" className="nav__cta">
+          <Link to="/contact">Get a quote</Link>
+        </Button>
         <button
           type="button"
           className="nav__toggle"

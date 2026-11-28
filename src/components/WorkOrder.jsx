@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { quoteNeedOptions, quoteQuantityOptions } from "../data/siteData.js";
 
 const initial = { name: "", email: "", company: "", need: "", quantity: "", details: "" };
@@ -95,6 +97,7 @@ export default function WorkOrder({ tag = "Work order", headingLevel = "h2" }) {
     const first = Object.keys(next)[0];
     if (first) {
       formRef.current?.querySelector(`[name="${first}"]`)?.focus();
+      toast.error("A few fields need a look", { description: `${Object.keys(next).length} to fix, starting with the highlighted one.` });
       return;
     }
     // PLACEHOLDER: no backend yet. Replace with a real submission (API, form service).
@@ -144,16 +147,16 @@ export default function WorkOrder({ tag = "Work order", headingLevel = "h2" }) {
               </motion.span>
               <p className="slip__doneTitle">Order {orderNo} is on the board.</p>
               <p>Thanks, {form.name.split(" ")[0]}. We&rsquo;ll be in touch at {form.email}.</p>
-              <button
-                type="button"
-                className="btn btn--paper btn--sm"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   setForm(initial);
                   setOrderNo(null);
                 }}
               >
                 Start another order
-              </button>
+              </Button>
             </div>
           ) : (
             <form ref={formRef} onSubmit={submit} noValidate className="slip__form">
@@ -179,9 +182,9 @@ export default function WorkOrder({ tag = "Work order", headingLevel = "h2" }) {
               <Line id="details" label="The brief" error={errors.details}>
                 <textarea id="details" name="details" rows={4} className="input input--area" value={form.details} onChange={onInput("details")} placeholder="Event, dates, audience, vibe…" {...aria("details")} />
               </Line>
-              <button type="submit" className="btn btn--ink btn--block">
-                Submit work order <ArrowUpRight size={18} aria-hidden="true" />
-              </button>
+              <Button type="submit" size="lg" className="w-full">
+                Submit work order <ArrowUpRight aria-hidden="true" />
+              </Button>
             </form>
           )}
         </div>

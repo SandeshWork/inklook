@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import usePageMeta from "../hooks/usePageMeta.js";
 
 export default function NotFound() {
@@ -17,12 +18,12 @@ export default function NotFound() {
           doesn&rsquo;t exist, or it moved.
         </p>
         <div className="hero__actions">
-          <Link to="/" className="btn btn--ink">
-            Back to the front page
-          </Link>
-          <Link to="/contact" className="btn btn--paper">
-            Get a quote
-          </Link>
+          <Button asChild size="lg">
+            <Link to="/">Back to the front page</Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link to="/contact">Get a quote</Link>
+          </Button>
         </div>
       </div>
     </section>

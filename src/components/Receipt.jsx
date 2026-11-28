@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
+import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Check } from "lucide-react";
 import { eventChecklist } from "../data/siteData.js";
@@ -28,9 +29,11 @@ export default function Receipt({ tag = "Running an event?", headingLevel = "h2"
               height="1000"
             />
           </figure>
-          <Link to="/contact" state={{ prefill: { need: "Event Merchandise" } }} className="btn btn--pink">
-            Plan my event merchandise <ArrowUpRight size={18} aria-hidden="true" />
-          </Link>
+          <Button asChild size="lg">
+            <Link to="/contact" state={{ prefill: { need: "Event Merchandise" } }}>
+              Plan my event merchandise <ArrowUpRight aria-hidden="true" />
+            </Link>
+          </Button>
         </div>
 
         <div className="receipt" aria-label="Event merchandise checklist">

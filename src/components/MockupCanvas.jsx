@@ -1,33 +1,44 @@
 import { useEffect, useRef, useState } from "react";
-import { findMockup } from "../studio/mockups.js";
-import { loadMockup, renderMockup } from "../studio/render.js";
+import { spec } from "../studio/mockups.js";
+import { loadBlank, loadImage, renderMockup } from "../studio/render.js";
 
-// Renders one real-photo mock-up. Used by the hero press and studio teasers.
+const LOGO = "/inklook-logo.png";
+const LOGO_LIGHT = "/inklook-logo-light.png";
+// blanks where the light version of the logo reads better
+const DARK = ["tee-black", "hoodie-front", "hoodie-back", "tumbler-black", "sports-bottle", "notebook-black", "pen-black"];
+
+// One real-photo mock-up with the InkLook logo (or text) printed on it.
+// Used by the hero press and the studio teaser.
 export default function MockupCanvas({
-  item = "tee",
-  blankHex = "#F7F4EE",
-  inkHex = "#141210",
+  variant = "tee-black",
+  inkHex = "#f7f7f4",
+  logoMode = "full",
   text = "",
+  withLogo = true,
+  scale = 1,
   className,
   label,
 }) {
   const ref = useRef(null);
   const [ready, setReady] = useState(false);
-  const product = findMockup(item);
 
   useEffect(() => {
     let live = true;
-    Promise.all([loadMockup(product.id), document.fonts.load('800 40px "Bricolage Grotesque"')])
-      .then(([assets]) => {
+    Promise.all([
+      loadBlank(variant),
+      withLogo ? loadImage(DARK.includes(variant) ? LOGO_LIGHT : LOGO) : Promise.resolve(null),
+      document.fonts.load('800 40px "Bricolage Grotesque"'),
+    ])
+      .then(([assets, logo]) => {
         if (!live || !ref.current) return;
-        renderMockup(ref.current, assets, {
-          print: product.print,
-          blankHex,
+        renderMockup(ref.current, assets, spec(variant), {
+          logo,
+          logoMode,
           inkHex,
           text,
-          scale: 1,
-          offsetY: 0.08,
-          logoMode: "ink",
+          scale,
+          offsetX: 0,
+          offsetY: 0,
         });
         setReady(true);
       })
@@ -35,16 +46,17 @@ export default function MockupCanvas({
     return () => {
       live = false;
     };
-  }, [product, blankHex, inkHex, text]);
+  }, [variant, inkHex, logoMode, text, withLogo, scale]);
 
+  const s = spec(variant);
   return (
     <canvas
       ref={ref}
-      width="1000"
-      height="1000"
+      width={s?.w}
+      height={s?.h}
       className={`mockcanvas ${ready ? "is-ready" : ""} ${className || ""}`}
       role="img"
-      aria-label={label || `${product.label} mock-up`}
+      aria-label={label || "Product mock-up"}
     />
   );
 }

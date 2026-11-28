@@ -3,12 +3,16 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, MoveHorizontal, RotateCcw } from "lucide-react";
 import MockupCanvas from "./MockupCanvas.jsx";
+import { Button } from "@/components/ui/button";
 
+// Real InkLook blanks. Each pull prints the InkLook logo on the next one.
 const pulls = [
-  { garment: "#F7F4EE", ink: "#FF48B0", name: "pink on white" },
-  { garment: "#2B78C2", ink: "#FFFFFF", name: "white on blue" },
-  { garment: "#2A2826", ink: "#FFE800", name: "yellow on black" },
-  { garment: "#FFE433", ink: "#141210", name: "black on yellow" },
+  { variant: "tee-black", name: "black tee" },
+  { variant: "tumbler-pink", name: "blush tumbler" },
+  { variant: "tote-canvas", name: "canvas tote" },
+  { variant: "hoodie-front", name: "black hoodie" },
+  { variant: "notebook-wood", name: "wood notebook" },
+  { variant: "sports-bottle", name: "sports bottle" },
 ];
 
 function Misregistered({ children, className }) {
@@ -47,7 +51,7 @@ export default function Hero() {
       <div className="hero__meta" aria-hidden="true">
         <span>JOB Nº IL-2026</span>
         <span>SHEET 01 / 09</span>
-        <span>3-COLOUR SCREEN PRINT</span>
+        <span>DESIGN YOUR MERCH</span>
         <span className="hero__reg">⊕</span>
       </div>
 
@@ -77,12 +81,14 @@ export default function Hero() {
           </p>
 
           <div className="hero__actions">
-            <Link to="/contact" className="btn btn--ink">
-              Start a project <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
-            <Link to="/studio" className="btn btn--paper">
-              Mock up your logo
-            </Link>
+            <Button asChild size="lg">
+              <Link to="/contact">
+                Start a project <ArrowUpRight aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link to="/studio">Mock up your logo</Link>
+            </Button>
           </div>
         </div>
 
@@ -98,22 +104,18 @@ export default function Hero() {
             <div className="press__mesh" aria-hidden="true" />
             <div className="press__tee">
               <MockupCanvas
-                item="tee"
-                blankHex={colour.garment}
-                inkHex={colour.ink}
+                variant={colour.variant}
+                withLogo={false}
                 className="press__blank"
-                label="Blank T-shirt on the press"
+                label={`Blank ${colour.name} on the press`}
               />
               <div
                 className="press__ink"
                 style={{ clipPath: `inset(0 ${100 - progress}% 0 0)` }}
               >
                 <MockupCanvas
-                  item="tee"
-                  blankHex={colour.garment}
-                  inkHex={colour.ink}
-                  text="INKLOOK"
-                  label="T-shirt printed with the InkLook mark"
+                  variant={colour.variant}
+                  label={`${colour.name} printed with the InkLook logo`}
                 />
               </div>
             </div>
@@ -130,7 +132,7 @@ export default function Hero() {
             </div>
 
             <label className="sr-only" htmlFor="squeegee">
-              Drag the squeegee to print the T-shirt
+              Drag the squeegee to print the product
             </label>
             <input
               id="squeegee"
@@ -157,9 +159,9 @@ export default function Hero() {
 
           <div className="press__foot">
             {done ? (
-              <button type="button" className="btn btn--yellow btn--sm" onClick={nextPull}>
-                <RotateCcw size={16} aria-hidden="true" /> Pull another colourway
-              </button>
+              <Button variant="outline" size="sm" onClick={nextPull}>
+                <RotateCcw aria-hidden="true" /> Print the next product
+              </Button>
             ) : (
               <p className="press__hint">
                 <span className="press__arrow" aria-hidden="true">

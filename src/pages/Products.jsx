@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import PageHead from "../components/PageHead.jsx";
 import usePageMeta from "../hooks/usePageMeta.js";
 import Shelf from "../components/Shelf.jsx";
@@ -17,9 +18,9 @@ export default function Products() {
         accent="stockroom."
         lede="Apparel, event essentials, brand essentials and premium gifts. Don't see what you need? Ask. If it can carry a logo, we can probably source it."
       >
-        <Link to="/contact" className="btn btn--paper pagehead__cta">
-          Ask for something specific
-        </Link>
+        <Button asChild variant="outline" className="pagehead__cta">
+          <Link to="/contact">Ask for something specific</Link>
+        </Button>
       </PageHead>
       <Shelf tag="Browse by category" syncUrl />
       <StudioTeaser tag="Try it on" />

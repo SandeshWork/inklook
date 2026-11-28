@@ -1,5 +1,7 @@
 import { siteImages } from "./siteImages.js";
 
+const work = (name) => `/work/${name}.webp`;
+
 // Every piece of copy on the site lives here.
 // Anything marked PLACEHOLDER is not real yet. See PLACEHOLDERS.md for the full list.
 
@@ -31,14 +33,18 @@ export const footerLinks = [
   { label: "Get a quote", to: "/contact" },
 ];
 
-// PLACEHOLDER: real client names (or swap the text tape for logo images).
+// Clients from InkLook's production photos.
+// CHECK: confirm each client is happy to be named on the site.
 export const trustClients = [
-  "Client 01",
-  "Client 02",
-  "Client 03",
-  "Client 04",
-  "Client 05",
-  "Client 06",
+  "Postman",
+  "Hashnode",
+  "DevFest Mumbai",
+  "Elastic",
+  "imagekit.io",
+  "React India",
+  "WeDesi",
+  "EDT",
+  "BITS Pilani PIEDS",
 ];
 
 export const services = [
@@ -93,49 +99,53 @@ export const services = [
   },
 ];
 
+// Product photos are InkLook's own production shots (public/work), except
+// the few marked PLACEHOLDER, which are still Unsplash stock.
 export const productCategories = [
   {
     slug: "apparel",
     label: "Apparel",
     items: [
-      { name: "T-Shirts", image: siteImages.productTshirt },
-      { name: "Hoodies", image: siteImages.productHoodie },
-      { name: "Jackets", image: siteImages.apparel },
-      { name: "Polos", image: siteImages.productTshirt }, // PLACEHOLDER image (reuses T-shirt)
-      { name: "Caps", image: siteImages.productCap },
+      { name: "T-Shirts", image: work("hashnode-docs-tee") },
+      { name: "Hoodies", image: work("wedesi-hoodie-back") },
+      { name: "Polos", image: work("coastal-ride-polo") },
+      { name: "Jackets", image: siteImages.apparel }, // PLACEHOLDER image
+      { name: "Caps", image: siteImages.productCap }, // PLACEHOLDER image
     ],
   },
   {
     slug: "event-essentials",
     label: "Event Essentials",
     items: [
-      { name: "Lanyards", image: siteImages.productLanyard },
-      { name: "ID Cards", image: siteImages.productLanyard }, // PLACEHOLDER image
+      { name: "Canvas Totes", image: work("imagekit-tote") },
+      { name: "Jute Bags", image: work("pieds-jute-bag") },
+      { name: "Stickers", image: work("react-india-stickers") },
+      { name: "Lanyards", image: siteImages.productLanyard }, // PLACEHOLDER image
       { name: "Badges", image: siteImages.heroBadge }, // PLACEHOLDER image
-      { name: "Tote Bags", image: siteImages.productTote },
-      { name: "Wristbands", image: siteImages.productLanyard }, // PLACEHOLDER image
     ],
   },
   {
     slug: "brand-essentials",
     label: "Brand Essentials",
     items: [
-      { name: "Stickers", image: siteImages.productSticker },
-      { name: "Notebooks", image: siteImages.productNotebook },
-      { name: "Bottles", image: siteImages.productBottle },
-      { name: "Mugs", image: siteImages.productMug },
-      { name: "Desk Accessories", image: siteImages.productNotebook }, // PLACEHOLDER image
+      { name: "Notebooks", image: work("edt-notebook") },
+      { name: "Diaries", image: work("pieds-diary") },
+      { name: "Pens", image: work("hashnode-pen-box") },
+      { name: "Sports Bottles", image: work("postman-bottles") },
+      { name: "Tumblers", image: work("devfest-tumbler-pink") },
+      { name: "Mugs", image: work("elastic-mug") },
+      { name: "Travel Cups", image: work("hashnode-travel-cup") },
     ],
   },
   {
     slug: "premium-gifting",
     label: "Premium Gifting",
     items: [
-      { name: "Gift Boxes", image: siteImages.productGiftBox },
-      { name: "Tech Kits", image: siteImages.gifting },
-      { name: "Employee Kits", image: siteImages.productGiftBox }, // PLACEHOLDER image
-      { name: "Partner Gifts", image: siteImages.gifting }, // PLACEHOLDER image
-      { name: "Custom Hampers", image: siteImages.productGiftBox }, // PLACEHOLDER image
+      { name: "Executive Gift Sets", image: work("postman-gift-set") },
+      { name: "Welcome Kits", image: work("pieds-kit") },
+      { name: "Glass Bottles", image: work("edt-bottle-studio") },
+      { name: "Flasks", image: work("hashnode-flask-2") },
+      { name: "Pen Gift Boxes", image: work("postman-pen-box") },
     ],
   },
 ];
@@ -185,31 +195,91 @@ export const eventChecklist = [
   "Swag boxes",
 ];
 
-// PLACEHOLDER: fictional showcase projects. Replace with real InkLook work.
+// Real InkLook projects, from InkLook's own production photos.
+// Descriptions only state what the photos show.
+// CHECK: confirm each client is happy to be shown as a reference.
 export const projects = [
   {
-    slug: "community-event-kit",
-    title: "Community Event Kit",
-    category: "EVENT MERCHANDISE",
+    slug: "postman",
+    client: "Postman",
+    category: "Corporate gifting",
     description:
-      "Custom merchandise and event kits designed for a high-energy community event.",
-    image: siteImages.projectOne,
+      "Matte black pens, sports bottles and an executive gift set with notebook, pen, USB drive, card holder and flask.",
+    image: work("postman-bottles"),
+    gallery: ["postman-gift-set", "postman-pen-box", "postman-stylus-pen", "postman-bottle"].map(work),
   },
   {
-    slug: "developer-welcome-kit",
-    title: "Developer Welcome Kit",
-    category: "CORPORATE / COMMUNITY",
+    slug: "hashnode",
+    client: "Hashnode",
+    category: "Team & event merch",
     description:
-      "A complete branded kit designed to make onboarding feel memorable.",
-    image: siteImages.projectTwo,
+      "Gold-printed pens in gift boxes, flasks, travel cups and tees, plus a Workcation 2024 Bangalore notebook and jute bag.",
+    image: work("hashnode-jute-bag"),
+    gallery: ["hashnode-pen-box", "hashnode-flask", "hashnode-travel-cup", "hashnode-notebook", "hashnode-docs-tee"].map(work),
   },
   {
-    slug: "conference-swag-system",
-    title: "Conference Swag System",
-    category: "EVENT EXPERIENCE",
-    description:
-      "Coordinated apparel, badges, packaging and attendee merchandise.",
-    image: siteImages.projectThree,
+    slug: "devfest-mumbai",
+    client: "DevFest Mumbai",
+    category: "Event merchandise",
+    description: "Handled tumblers in four colours, printed “I’m famous at DevFest Mumbai” and boxed one by one.",
+    image: work("devfest-tumbler-pink"),
+    gallery: ["devfest-tumbler-grey-2", "devfest-tumbler-black", "devfest-tumbler-white", "devfest-tumbler-pink-boxes"].map(work),
+  },
+  {
+    slug: "pieds",
+    client: "Pilani Innovation & Entrepreneurship Development Society",
+    category: "Community kit",
+    description: "One geometric identity carried across jute bags, a 2022 diary, a bottle, pens and hoodies.",
+    image: work("pieds-kit"),
+    gallery: ["pieds-jute-bag", "pieds-diary", "pieds-hoodie-back", "pieds-hoodie-front", "pieds-pens"].map(work),
+  },
+  {
+    slug: "edt",
+    client: "EDT",
+    category: "Brand essentials",
+    description: "Glass bottles with bamboo lids and wood-cover notebooks.",
+    image: work("edt-bottle-pink"),
+    gallery: ["edt-notebook", "edt-bottle-blue", "edt-bottle-green", "edt-glass-bottle"].map(work),
+  },
+  {
+    slug: "wedesi",
+    client: "WeDesi",
+    category: "Apparel",
+    description: "Black hoodies with a chest logo and a full-back illustration.",
+    image: work("wedesi-hoodie-back"),
+    gallery: ["wedesi-hoodie-front"].map(work),
+  },
+  {
+    slug: "coastal-ride",
+    client: "Coastal Ride 2024",
+    category: "Group apparel",
+    description: "Yellow polos with a chest badge, a sleeve print and a name on every back.",
+    image: work("coastal-ride-polo"),
+    gallery: ["coastal-ride-sleeve", "coastal-ride-name"].map(work),
+  },
+  {
+    slug: "imagekit",
+    client: "imagekit.io",
+    category: "Event swag",
+    description: "Natural canvas totes with a one-colour illustration print.",
+    image: work("imagekit-tote"),
+    gallery: [],
+  },
+  {
+    slug: "react-india",
+    client: "React India",
+    category: "Stickers",
+    description: "Die-cut sticker sheets in the event's beach theme.",
+    image: work("react-india-stickers"),
+    gallery: [],
+  },
+  {
+    slug: "elastic",
+    client: "Elastic",
+    category: "Drinkware",
+    description: "Glazed ceramic mugs with a white logo print.",
+    image: work("elastic-mug"),
+    gallery: [],
   },
 ];
 

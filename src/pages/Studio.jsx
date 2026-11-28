@@ -1,104 +1,120 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, Download, ImagePlus, Trash2 } from "lucide-react";
+import { ArrowUpRight, Download, ImagePlus, RotateCcw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import PageHead from "../components/PageHead.jsx";
 import usePageMeta from "../hooks/usePageMeta.js";
-import { blankColours, findMockup, inkColours, mockups } from "../studio/mockups.js";
-import { knockOutWhite, loadImage, loadMockup, renderMockup } from "../studio/render.js";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  defaultInk,
+  findProduct,
+  findVariant,
+  groups,
+  inkColours,
+  photoNote,
+  products,
+  spec,
+} from "../studio/mockups.js";
+import { knockOutWhite, loadBlank, loadImage, renderMockup } from "../studio/render.js";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+const SAMPLE_LOGO = "/inklook-logo.png";
+const SAMPLE_LOGO_LIGHT = "/inklook-logo-light.png";
 
-function pick(list, id, fallback = 0) {
-  return list.find((x) => x.id === id) ?? list[fallback];
-}
-
-function Dots({ name, legend, list, value, onChange }) {
+function Field({ label, htmlFor, children, hint }) {
   return (
-    <fieldset className="field">
-      <legend className="field__label">
-        {legend}: <span className="field__value">{value.label}</span>
-      </legend>
-      <div className="dots">
-        {list.map((c) => (
-          <label key={c.id} className={`dot ${value.id === c.id ? "is-on" : ""}`} title={c.label}>
-            <input
-              type="radio"
-              name={name}
-              value={c.id}
-              checked={value.id === c.id}
-              onChange={() => onChange(c.id)}
-              className="sr-only"
-            />
-            <span className="dot__fill" style={{ background: c.hex }} aria-hidden="true" />
-            <span className="sr-only">{c.label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <div className="field">
+      <Label htmlFor={htmlFor} className="field__label">
+        {label}
+      </Label>
+      {children}
+      {hint && <p className="field__note">{hint}</p>}
+    </div>
   );
 }
 
 export default function Studio() {
   usePageMeta(
     "Mock-up Studio",
-    "Upload your logo and preview it on real T-shirts, sweatshirts, totes, caps and mugs. Download the proof or send it straight to a quote.",
+    "Upload your logo and preview it on real InkLook products: tees, hoodies, polos, tumblers, bottles, totes, notebooks and pens.",
   );
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const product = findMockup(params.get("item"));
-  const blank = pick(blankColours, params.get("blank"));
-  const ink = pick(inkColours, params.get("ink"), blank.id === "black" ? 1 : 0);
+  const product = findProduct(params.get("item"));
+  const variant = findVariant(product, params.get("v"));
+  const inkId = params.get("ink") || defaultInk(variant);
+  const ink = inkColours.find((c) => c.id === inkId) ?? inkColours[0];
 
   const [text, setText] = useState("");
-  const [logo, setLogo] = useState(null); // { img, name, raw }
+  const [samples, setSamples] = useState({ dark: null, light: null });
+  const [logo, setLogo] = useState(null); // { img, knocked, name, url }
   const [logoMode, setLogoMode] = useState("full");
   const [knockout, setKnockout] = useState(false);
   const [scale, setScale] = useState(1);
-  const [offsetY, setOffsetY] = useState(0);
+  const [offX, setOffX] = useState(0);
+  const [offY, setOffY] = useState(0);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState({ id: null, assets: null });
   const canvasRef = useRef(null);
   const fileRef = useRef(null);
 
-  const setParam = (key, value) => {
+  const update = (patch) => {
     const next = new URLSearchParams(params);
-    next.set(key, value);
+    Object.entries(patch).forEach(([k, v]) => (v == null ? next.delete(k) : next.set(k, v)));
     setParams(next, { replace: true, preventScrollReset: true });
   };
 
   useEffect(() => {
+    Promise.all([loadImage(SAMPLE_LOGO), loadImage(SAMPLE_LOGO_LIGHT)])
+      .then(([dark, light]) => setSamples({ dark, light }))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     let live = true;
-    loadMockup(product.id).then((a) => live && setLoaded({ id: product.id, assets: a })).catch(() => setError("The product photo failed to load. Refresh to try again."));
+    loadBlank(variant.id)
+      .then((a) => live && setLoaded({ id: variant.id, assets: a }))
+      .catch(() => setError("The product photo failed to load. Refresh to try again."));
     return () => {
       live = false;
     };
-  }, [product.id]);
+  }, [variant.id]);
 
-  const assets = loaded.id === product.id ? loaded.assets : null;
-  const logoSource = logo ? (knockout ? logo.knocked : logo.img) : null;
+  const assets = loaded.id === variant.id ? loaded.assets : null;
+  const sample = variant.surface === "dark" ? samples.light : samples.dark;
+  // Narrow products (pens) show sample text instead of the round sample logo.
+  const artLogo = logo ? (knockout ? logo.knocked : logo.img) : variant.sampleText ? null : sample;
+  const shownText = text || (!logo && variant.sampleText ? variant.sampleText : "");
+  const art = {
+    logo: artLogo,
+    logoMode: logo ? logoMode : "full",
+    inkHex: ink.hex,
+    text: shownText,
+    scale,
+    offsetX: offX,
+    offsetY: offY,
+  };
 
   useEffect(() => {
     if (!assets || !canvasRef.current) return;
     let cancelled = false;
-    // make sure the display font is ready before drawing text on canvas
     document.fonts.load('800 40px "Bricolage Grotesque"').finally(() => {
-      if (cancelled) return;
-      renderMockup(canvasRef.current, assets, {
-        print: product.print,
-        blankHex: blank.hex,
-        inkHex: ink.hex,
-        logo: logoSource,
-        logoMode,
-        text: text || (logo ? "" : "Your brand"),
-        scale,
-        offsetY,
-      });
+      if (!cancelled) renderMockup(canvasRef.current, assets, spec(variant.id), art);
     });
     return () => {
       cancelled = true;
     };
-  }, [assets, product, blank, ink, logoSource, logoMode, text, scale, offsetY, logo]);
+    // art is rebuilt every render; list its parts instead
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assets, variant.id, artLogo, logoMode, ink.hex, shownText, scale, offX, offY, logo]);
 
   const onFile = async (file) => {
     setError("");
@@ -114,9 +130,9 @@ export default function Studio() {
     const url = URL.createObjectURL(file);
     try {
       const img = await loadImage(url);
-      const knocked = knockOutWhite(img);
-      setLogo({ img, knocked, name: file.name });
+      setLogo({ img, knocked: knockOutWhite(img), name: file.name, url });
       setKnockout(file.type === "image/jpeg");
+      setLogoMode("full");
     } catch {
       setError("We couldn't read that image. Try exporting it again as PNG.");
     }
@@ -127,122 +143,157 @@ export default function Studio() {
     if (fileRef.current) fileRef.current.value = "";
   };
 
+  const resetPlacement = () => {
+    setScale(1);
+    setOffX(0);
+    setOffY(0);
+  };
+
   const proof = (type = "image/png", quality) => {
     const out = document.createElement("canvas");
-    renderMockup(out, assets, {
-      print: product.print,
-      blankHex: blank.hex,
-      inkHex: ink.hex,
-      logo: logoSource,
-      logoMode,
-      text: text || (logo ? "" : "Your brand"),
-      scale,
-      offsetY,
-      backdrop: "#F3EEE3",
-    });
+    renderMockup(out, assets, spec(variant.id), art);
     return out.toDataURL(type, quality);
   };
 
   const download = () => {
     const a = document.createElement("a");
     a.href = proof();
-    a.download = `inklook-proof-${product.id}-${blank.id}.png`;
+    a.download = `inklook-proof-${variant.id}.png`;
     a.click();
+    toast.success("Proof downloaded", { description: `${product.label}, ${variant.label}` });
   };
 
   const send = () => {
     const parts = [
-      `Mock-up Studio proof: ${product.label}, ${blank.label} blank, ${ink.label.toLowerCase()}`,
-      logo ? `logo file "${logo.name}" (${logoMode === "ink" ? "one-colour" : "full colour"})` : null,
-      text ? `text "${text}"` : null,
+      `Mock-up Studio proof: ${product.label} (${variant.label})`,
+      logo ? `logo file "${logo.name}" (${logoMode === "ink" ? `one colour, ${ink.label.toLowerCase()}` : "full colour"})` : null,
+      text ? `text "${text}" in ${ink.label.toLowerCase()}` : null,
     ].filter(Boolean);
     navigate("/contact", {
-      state: {
-        prefill: {
-          need: product.need,
-          details: `${parts.join(", ")}.`,
-          proof: proof("image/jpeg", 0.72),
-        },
-      },
+      state: { prefill: { need: product.need, details: `${parts.join(", ")}.`, proof: proof("image/jpeg", 0.72) } },
     });
   };
+
+  const pickProduct = (id) => {
+    if (!id) return;
+    const p = findProduct(id);
+    update({ item: id, v: null, ink: p.variants[0].ink ?? null });
+    resetPlacement();
+  };
+
+  const activeGroup = product.group;
+  const s = spec(variant.id);
 
   return (
     <>
       <PageHead
-        sheet="Sheet 04 · Mock-up Studio"
+        sheet="Mock-up Studio"
         title="See it"
-        accent="before we print it."
-        lede="Upload your logo, pick a blank and an ink, and preview it on real product photos. Download the proof, or send it to us with your brief."
+        accent="on the real thing."
+        lede="Upload your logo and try it on products we've actually made. Every blank here is one of our own production photos."
       />
 
       <section className="section studio">
         <div className="wrap studio__grid">
-          <div className="studio__stage">
-            <div className="studio__halftone" aria-hidden="true" style={{ "--stage": blank.hex }} />
+          <div
+            className="studio__stage"
+            style={s ? { aspectRatio: `${s.w} / ${s.h}`, width: `min(100%, calc((100vh - 150px) * ${(s.w / s.h).toFixed(3)}))` } : undefined}
+          >
             <canvas
               ref={canvasRef}
               className={`studio__canvas ${assets ? "" : "is-loading"}`}
-              width="1000"
-              height="1000"
+              width={s?.w}
+              height={s?.h}
               role="img"
-              aria-label={`${product.label} in ${blank.label} printed with ${logo ? "your logo" : "your brand"} in ${ink.label.toLowerCase()}`}
+              aria-label={`${product.label}, ${variant.label}, printed with ${logo ? "your logo" : "a sample logo"}${text ? ` and the text ${text}` : ""}`}
             />
             {!assets && (
               <p className="studio__loading" role="status">
                 Loading the blank…
               </p>
             )}
-            <dl className="spec" aria-label="Proof specification">
-              <div>
-                <dt>Item</dt>
-                <dd>{product.label}</dd>
-              </div>
-              <div>
-                <dt>Blank</dt>
-                <dd>{blank.label}</dd>
-              </div>
-              <div>
-                <dt>Ink</dt>
-                <dd>{logo && logoMode === "full" ? "Full colour" : ink.label}</dd>
-              </div>
-            </dl>
-            <span className="config__proof" aria-hidden="true">
-              PROOF
-            </span>
+            <div className="studio__tags">
+              <Badge variant="solid">{product.label}</Badge>
+              <Badge>{variant.label}</Badge>
+              {!logo && <Badge variant="brand">{variant.sampleText ? "Sample text" : "Sample logo"}</Badge>}
+            </div>
           </div>
 
           <div className="studio__panel">
-            <fieldset className="field">
-              <legend className="field__label">01 · Pick a blank</legend>
-              <div className="chips">
-                {mockups.map((m) => (
-                  <label key={m.id} className={`chip ${product.id === m.id ? "is-on" : ""}`}>
-                    <input
-                      type="radio"
-                      name="product"
-                      value={m.id}
-                      checked={product.id === m.id}
-                      onChange={() => setParam("item", m.id)}
-                      className="sr-only"
-                    />
-                    {m.label}
-                  </label>
+            <Tabs value={activeGroup} onValueChange={(g) => pickProduct(products.find((p) => p.group === g)?.id)}>
+              <span className="field__label">01 · Pick a product</span>
+              <TabsList aria-label="Product groups">
+                {groups.map((g) => (
+                  <TabsTrigger key={g} value={g}>
+                    {g}
+                  </TabsTrigger>
                 ))}
+              </TabsList>
+              {groups.map((g) => (
+                <TabsContent key={g} value={g}>
+                  <ToggleGroup
+                    type="single"
+                    value={product.id}
+                    onValueChange={pickProduct}
+                    className="studio__products"
+                    aria-label={`${g} products`}
+                  >
+                    {products
+                      .filter((p) => p.group === g)
+                      .map((p) => (
+                        <ToggleGroupItem key={p.id} value={p.id} className="studio__product">
+                          <img src={`/mockups/${p.variants[0].id}.webp`} alt="" loading="lazy" />
+                          <span>{p.label}</span>
+                        </ToggleGroupItem>
+                      ))}
+                  </ToggleGroup>
+                </TabsContent>
+              ))}
+            </Tabs>
+
+            {product.variants.length > 1 && (
+              <div className="field">
+                <span className="field__label" id="variant-label">
+                  02 · {product.variantKind === "view" ? "Print side" : "Colour"}:{" "}
+                  <span className="field__value">{variant.label}</span>
+                </span>
+                <ToggleGroup
+                  type="single"
+                  value={variant.id}
+                  onValueChange={(v) => v && update({ v, ink: null })}
+                  aria-labelledby="variant-label"
+                >
+                  {product.variants.map((v) =>
+                    v.swatch ? (
+                      <Tooltip key={v.id}>
+                        <TooltipTrigger asChild>
+                          <ToggleGroupItem value={v.id} aria-label={v.label} className="swatchdot">
+                            <span style={{ background: v.swatch }} />
+                          </ToggleGroupItem>
+                        </TooltipTrigger>
+                        <TooltipContent>{v.label}</TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <ToggleGroupItem key={v.id} value={v.id}>
+                        {v.label}
+                      </ToggleGroupItem>
+                    ),
+                  )}
+                </ToggleGroup>
               </div>
-            </fieldset>
+            )}
 
             <div className="field">
               <span className="field__label" id="logo-label">
-                02 · Your logo
+                {product.variants.length > 1 ? "03" : "02"} · Your logo
               </span>
               {logo ? (
                 <div className="upload upload--done">
-                  <img src={logo.img.src} alt="" className="upload__thumb" />
+                  <img src={logo.url} alt="" className="upload__thumb" />
                   <span className="upload__name">{logo.name}</span>
-                  <button type="button" className="iconbtn" onClick={clearLogo} aria-label="Remove logo">
-                    <Trash2 size={18} />
-                  </button>
+                  <Button variant="ghost" size="icon" onClick={clearLogo} aria-label="Remove logo">
+                    <Trash2 />
+                  </Button>
                 </div>
               ) : (
                 <label
@@ -253,10 +304,10 @@ export default function Studio() {
                     onFile(e.dataTransfer.files?.[0]);
                   }}
                 >
-                  <ImagePlus size={28} aria-hidden="true" />
+                  <ImagePlus size={26} aria-hidden="true" />
                   <span>
-                    <strong>Upload a logo</strong> or drop it here
-                    <small>PNG with transparency works best. JPG, WebP, SVG up to 5 MB.</small>
+                    <strong>Upload your logo</strong> or drop it here
+                    <small>PNG with a transparent background works best. JPG, WebP or SVG up to 5 MB.</small>
                   </span>
                   <input
                     ref={fileRef}
@@ -275,101 +326,99 @@ export default function Studio() {
                 </p>
               )}
               <p className="field__note" id="logo-note">
-                Your logo is processed in your browser. It isn&rsquo;t uploaded anywhere.
+                Your file stays in your browser. Nothing is uploaded.
               </p>
 
               {logo && (
                 <div className="studio__logoopts">
-                  <div className="seg" role="radiogroup" aria-label="Print style">
-                    {[
-                      ["full", "Full colour"],
-                      ["ink", "One ink colour"],
-                    ].map(([v, l]) => (
-                      <label key={v} className={`seg__opt ${logoMode === v ? "is-on" : ""}`}>
-                        <input
-                          type="radio"
-                          name="logoMode"
-                          value={v}
-                          checked={logoMode === v}
-                          onChange={() => setLogoMode(v)}
-                          className="sr-only"
-                        />
-                        {l}
-                      </label>
-                    ))}
+                  <ToggleGroup type="single" value={logoMode} onValueChange={(v) => v && setLogoMode(v)} aria-label="Print style">
+                    <ToggleGroupItem value="full">Full colour</ToggleGroupItem>
+                    <ToggleGroupItem value="ink">One ink colour</ToggleGroupItem>
+                  </ToggleGroup>
+                  <div className="studio__switch">
+                    <Switch id="knockout" checked={knockout} onCheckedChange={setKnockout} />
+                    <Label htmlFor="knockout">Remove white background</Label>
                   </div>
-                  <label className="toggle toggle--light">
-                    <input type="checkbox" checked={knockout} onChange={(e) => setKnockout(e.target.checked)} />
-                    <span className="toggle__track" aria-hidden="true">
-                      <span className="toggle__knob" />
-                    </span>
-                    Remove white background
-                  </label>
                 </div>
               )}
             </div>
 
-            <div className="field">
-              <label htmlFor="brand-text" className="field__label">
-                03 · Text {logo ? "(optional)" : ""}
-              </label>
+            <Field label="Text (optional)" htmlFor="brand-text">
               <input
                 id="brand-text"
-                className="input input--big"
-                maxLength={22}
-                placeholder={logo ? "Add a line under the logo" : "YOUR BRAND"}
+                className="input"
+                maxLength={24}
+                placeholder="Add a line, e.g. your event name"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
+            </Field>
+
+            <div className="field">
+              <span className="field__label" id="ink-label">
+                Ink {logo && logoMode === "full" ? "(text only)" : ""}:{" "}
+                <span className="field__value">{ink.label}</span>
+              </span>
+              <ToggleGroup
+                type="single"
+                value={ink.id}
+                onValueChange={(v) => v && update({ ink: v })}
+                aria-labelledby="ink-label"
+              >
+                {inkColours.map((c) => (
+                  <Tooltip key={c.id}>
+                    <TooltipTrigger asChild>
+                      <ToggleGroupItem value={c.id} aria-label={c.label} className="swatchdot">
+                        <span style={{ background: c.hex }} />
+                      </ToggleGroupItem>
+                    </TooltipTrigger>
+                    <TooltipContent>{c.label}</TooltipContent>
+                  </Tooltip>
+                ))}
+              </ToggleGroup>
             </div>
 
-            <div className="studio__pair">
-              <Dots name="blank" legend="04 · Blank" list={blankColours} value={blank} onChange={(id) => setParam("blank", id)} />
-              <Dots name="ink" legend="05 · Ink" list={inkColours} value={ink} onChange={(id) => setParam("ink", id)} />
-            </div>
-
-            <div className="studio__pair">
+            <div className="studio__sliders">
               <div className="field">
-                <label htmlFor="scale" className="field__label">
-                  Print size: <span className="field__value">{Math.round(scale * 100)}%</span>
-                </label>
-                <input id="scale" type="range" min="0.5" max="1.2" step="0.05" value={scale} onChange={(e) => setScale(Number(e.target.value))} className="range" />
+                <Label className="field__label" id="size-label">
+                  Size <span className="field__value">{Math.round(scale * 100)}%</span>
+                </Label>
+                <Slider aria-labelledby="size-label" min={0.4} max={1.3} step={0.05} value={[scale]} onValueChange={([v]) => setScale(v)} />
               </div>
               <div className="field">
-                <label htmlFor="offset" className="field__label">
-                  Position: <span className="field__value">{offsetY === 0 ? "Top" : `${Math.round(offsetY * 100)}% down`}</span>
-                </label>
-                <input id="offset" type="range" min="0" max="0.4" step="0.02" value={offsetY} onChange={(e) => setOffsetY(Number(e.target.value))} className="range" />
+                <Label className="field__label" id="x-label">
+                  Left / right
+                </Label>
+                <Slider aria-labelledby="x-label" min={-0.3} max={0.3} step={0.01} value={[offX]} onValueChange={([v]) => setOffX(v)} />
               </div>
+              <div className="field">
+                <Label className="field__label" id="y-label">
+                  Up / down
+                </Label>
+                <Slider aria-labelledby="y-label" min={-0.3} max={0.3} step={0.01} value={[offY]} onValueChange={([v]) => setOffY(v)} />
+              </div>
+              <Button variant="ghost" size="sm" onClick={resetPlacement} className="studio__reset">
+                <RotateCcw /> Reset placement
+              </Button>
             </div>
 
             <div className="studio__actions">
-              <button type="button" className="btn btn--ink" onClick={send} disabled={!assets}>
-                Send this proof to a quote <ArrowUpRight size={18} aria-hidden="true" />
-              </button>
-              <button type="button" className="btn btn--paper" onClick={download} disabled={!assets}>
-                <Download size={18} aria-hidden="true" /> Download proof
-              </button>
+              <Button onClick={send} disabled={!assets}>
+                Send this proof to a quote <ArrowUpRight />
+              </Button>
+              <Button variant="outline" onClick={download} disabled={!assets}>
+                <Download /> Download proof
+              </Button>
             </div>
 
             <p className="field__note">
-              A proof shows placement and colour, not the final print. Our designers
-              check artwork, sizes and print method before anything is produced.
+              A proof shows placement and colour, not the final print. Our designers check artwork,
+              sizes and print method before anything is produced.
             </p>
           </div>
         </div>
 
-        <p className="wrap studio__credits mono">
-          Blank product photos via Pixabay:{" "}
-          {mockups.map((m, i) => (
-            <span key={m.id}>
-              <a href={m.credit.url} target="_blank" rel="noreferrer">
-                {m.label} by {m.credit.by}
-              </a>
-              {i < mockups.length - 1 ? ", " : "."}
-            </span>
-          ))}
-        </p>
+        <p className="wrap studio__credits mono">{photoNote}</p>
       </section>
     </>
   );

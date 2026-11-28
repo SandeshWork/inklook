@@ -1,14 +1,10 @@
 // Canvas renderer for the Mock-up Studio.
 //
-// Layers, bottom to top:
-//   1. backdrop (optional, used for downloaded proofs)
-//   2. the neutral-grey photo
-//   3. blank colour, cut to the fabric mask, blended with multiply so the
-//      folds and shadows of the real photo stay visible
-//   4. the print (logo and/or text), multiplied on light blanks, laid on top
-//      of dark blanks with the fabric shading multiplied back in
+// The product is a real photo. The artwork (logo and/or text) is drawn into
+// the print area, rotated for products printed along their length, bent
+// around cylinders, then shaded with the photo's own surface detail so it
+// sits on the material instead of floating over it.
 
-const SIZE = 1000;
 const imageCache = new Map();
 
 export function loadImage(src) {
@@ -17,162 +13,161 @@ export function loadImage(src) {
     const img = new Image();
     img.decoding = "async";
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Could not load ${src}`));
+    img.onerror = () => {
+      imageCache.delete(src);
+      reject(new Error(`Could not load ${src}`));
+    };
     img.src = src;
   });
   imageCache.set(src, p);
   return p;
 }
 
-export function loadMockup(id) {
-  return Promise.all([
-    loadImage(`/mockups/${id}-base.webp`),
-    loadImage(`/mockups/${id}-mask.png`),
-  ]).then(([base, mask]) => ({ base, mask }));
+export function loadBlank(id) {
+  return Promise.all([loadImage(`/mockups/${id}.webp`), loadImage(`/mockups/${id}-shade.webp`)]).then(
+    ([base, shade]) => ({ base, shade }),
+  );
 }
 
 function canvas(w, h) {
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
   return c;
 }
 
-function luminance(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
+const FONT = '"Bricolage Grotesque", "Arial Black", sans-serif';
 
-// Draws logo + text into a transparent canvas the size of the print area.
-function drawArtwork({ w, h }, { logo, logoMode, inkHex, text, scale, offsetY }) {
+// Lays out logo + text centred in a w x h box (artwork orientation).
+function drawArtwork(w, h, { logo, logoMode, inkHex, text, scale, offsetX, offsetY }) {
   const art = canvas(w, h);
   const ctx = art.getContext("2d");
-  const pad = 0;
-  let y = pad + offsetY * h;
-  const hasText = Boolean(text && text.trim());
-  const textSize = Math.round(Math.min(64, (w / Math.max(text?.length || 1, 4)) * 1.55) * scale);
+  const label = (text || "").trim().toUpperCase();
+  const hasText = label.length > 0;
+
+  // measure text at a size relative to the box
+  let fontSize = Math.round(h * (logo ? 0.16 : 0.42) * scale);
+  ctx.font = `800 ${fontSize}px ${FONT}`;
+  while (hasText && ctx.measureText(label).width > w * 0.94 && fontSize > 8) {
+    fontSize -= 1;
+    ctx.font = `800 ${fontSize}px ${FONT}`;
+  }
+  const textH = hasText ? fontSize * 1.05 : 0;
+  const gap = hasText && logo ? fontSize * 0.45 : 0;
+
+  let lw = 0;
+  let lh = 0;
+  if (logo) {
+    const availH = Math.max(10, h * 0.92 * scale - textH - gap);
+    const r = Math.min((w * 0.92 * scale) / logo.width, availH / logo.height);
+    lw = logo.width * r;
+    lh = logo.height * r;
+  }
+
+  const blockH = lh + gap + textH;
+  const cx = w / 2 + offsetX * w;
+  let y = (h - blockH) / 2 + offsetY * h;
 
   if (logo) {
-    const maxW = w * 0.9 * scale;
-    const maxH = (hasText ? h * 0.62 : h * 0.9) * scale;
-    const r = Math.min(maxW / logo.width, maxH / logo.height);
-    const lw = logo.width * r;
-    const lh = logo.height * r;
-    const lx = (w - lw) / 2;
+    const lx = cx - lw / 2;
     if (logoMode === "ink") {
-      // one-colour screen print: logo shape filled with the ink colour
-      const tmp = canvas(Math.ceil(lw), Math.ceil(lh));
+      const tmp = canvas(lw, lh);
       const t = tmp.getContext("2d");
-      t.drawImage(logo, 0, 0, lw, lh);
+      t.drawImage(logo, 0, 0, tmp.width, tmp.height);
       t.globalCompositeOperation = "source-in";
       t.fillStyle = inkHex;
-      t.fillRect(0, 0, lw, lh);
+      t.fillRect(0, 0, tmp.width, tmp.height);
       ctx.drawImage(tmp, lx, y);
     } else {
       ctx.drawImage(logo, lx, y, lw, lh);
     }
-    y += lh + textSize * 0.35;
-  } else if (hasText) {
-    y += (h * 0.5 - textSize) * (1 - offsetY * 2) * 0.5;
+    y += lh + gap;
   }
-
   if (hasText) {
     ctx.fillStyle = inkHex;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.font = `800 ${textSize}px "Bricolage Grotesque", "Arial Black", sans-serif`;
-    // shrink to fit the print width
-    let size = textSize;
-    while (ctx.measureText(text.toUpperCase()).width > w * 0.96 && size > 10) {
-      size -= 2;
-      ctx.font = `800 ${size}px "Bricolage Grotesque", "Arial Black", sans-serif`;
-    }
-    ctx.fillText(text.toUpperCase(), w / 2, y);
+    ctx.font = `800 ${fontSize}px ${FONT}`;
+    ctx.fillText(label, cx, y);
   }
   return art;
 }
 
-export function renderMockup(target, assets, opts) {
-  const { base, mask } = assets;
-  const { print, blankHex, inkHex, backdrop } = opts;
-  const ctx = target.getContext("2d");
-  target.width = SIZE;
-  target.height = SIZE;
-  ctx.clearRect(0, 0, SIZE, SIZE);
-
-  if (backdrop) {
-    ctx.fillStyle = backdrop;
-    ctx.fillRect(0, 0, SIZE, SIZE);
+// Bends a flat print around a cylinder whose axis is vertical in the photo:
+// the middle is magnified, the sides compress and fade into the turn.
+function wrapCylinder(src, amount) {
+  if (!amount) return src;
+  const w = src.width;
+  const h = src.height;
+  const out = canvas(w, h);
+  const ctx = out.getContext("2d");
+  const theta = amount * (Math.PI / 2);
+  const s = Math.sin(theta);
+  for (let x = 0; x < w; x += 1) {
+    const u = ((x + 0.5) / w) * 2 - 1; // -1..1 across the visible face
+    const a = Math.asin(u * s) / theta; // -1..1 position on the flat print
+    const sx = Math.min(w - 1, Math.max(0, Math.floor(((a + 1) / 2) * w)));
+    ctx.drawImage(src, sx, 0, 1, h, x, 0, 1, h);
   }
-
-  // 2 + 3: photo, then colour through the fabric mask
-  const garment = canvas(SIZE, SIZE);
-  const g = garment.getContext("2d");
-  g.drawImage(base, 0, 0, SIZE, SIZE);
-  const tint = canvas(SIZE, SIZE);
-  const t = tint.getContext("2d");
-  t.fillStyle = blankHex;
-  t.fillRect(0, 0, SIZE, SIZE);
-  t.globalCompositeOperation = "destination-in";
-  t.drawImage(mask, 0, 0, SIZE, SIZE);
-  g.globalCompositeOperation = "multiply";
-  g.drawImage(tint, 0, 0);
-  // multiply paints into transparent pixels too, so cut back to the photo
-  g.globalCompositeOperation = "destination-in";
-  g.drawImage(base, 0, 0, SIZE, SIZE);
-  ctx.drawImage(garment, 0, 0);
-
-  // 4: print
-  const pw = print.w;
-  const ph = print.h;
-  const px = print.cx - pw / 2;
-  const py = print.top;
-  const art = drawArtwork({ w: pw, h: ph }, opts);
-  const darkBlank = luminance(blankHex) < 0.3;
-  const lightInk = luminance(inkHex) > luminance(blankHex);
-
-  if (!darkBlank && !lightInk && opts.logoMode !== "full") {
-    // ink soaks into a light blank
-    ctx.save();
-    ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(art, px, py);
-    ctx.restore();
-  } else {
-    // opaque ink on a dark blank (or a light ink): lay it down, then put the
-    // fabric folds back over it
-    const shaded = canvas(pw, ph);
-    const s = shaded.getContext("2d");
-    s.drawImage(art, 0, 0);
-    s.globalCompositeOperation = "multiply";
-    s.globalAlpha = 0.85;
-    s.drawImage(base, px, py, pw, ph, 0, 0, pw, ph);
-    s.globalAlpha = 1;
-    s.globalCompositeOperation = "destination-in";
-    s.drawImage(art, 0, 0);
-    ctx.save();
-    ctx.globalAlpha = 0.96;
-    ctx.drawImage(shaded, px, py);
-    ctx.restore();
-  }
-
-  // keep the print inside the product silhouette
-  ctx.save();
+  // fade the edges as they turn away
   ctx.globalCompositeOperation = "destination-in";
-  ctx.drawImage(base, 0, 0, SIZE, SIZE);
-  ctx.restore();
+  const g = ctx.createLinearGradient(0, 0, w, 0);
+  g.addColorStop(0, "rgba(0,0,0,0.35)");
+  g.addColorStop(0.18, "rgba(0,0,0,0.95)");
+  g.addColorStop(0.82, "rgba(0,0,0,0.95)");
+  g.addColorStop(1, "rgba(0,0,0,0.35)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  return out;
+}
 
-  if (backdrop) {
-    // the clip above removed the backdrop; paint it back underneath
-    ctx.save();
-    ctx.globalCompositeOperation = "destination-over";
-    ctx.fillStyle = backdrop;
-    ctx.fillRect(0, 0, SIZE, SIZE);
-    ctx.restore();
+export function renderMockup(target, assets, spec, art) {
+  const { base, shade } = assets;
+  const { w: W, h: H, print, rot, wrap } = spec;
+  target.width = W;
+  target.height = H;
+  const ctx = target.getContext("2d");
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(base, 0, 0, W, H);
+
+  if (!art.logo && !(art.text || "").trim()) return;
+
+  // 1. artwork in its own orientation. Long products (pens, bottles) print
+  // along their length, but only wide artwork is turned: a round or square
+  // logo stays upright.
+  const wideArt = art.logo ? art.logo.width / art.logo.height > 1.6 : true;
+  const slender = Math.max(print.w, print.h) / Math.min(print.w, print.h) > 3.5;
+  const vertical = Math.abs(rot) === 90 && (wideArt || slender);
+  const aw = vertical ? print.h : print.w;
+  const ah = vertical ? print.w : print.h;
+  const flat = drawArtwork(aw, ah, art);
+
+  // 2. rotate into the photo's orientation
+  let placed = flat;
+  if (vertical) {
+    placed = canvas(print.w, print.h);
+    const p = placed.getContext("2d");
+    p.translate(print.w / 2, print.h / 2);
+    p.rotate((rot * Math.PI) / 180);
+    p.drawImage(flat, -aw / 2, -ah / 2);
   }
+
+  // 3. bend around the cylinder
+  placed = wrapCylinder(placed, wrap);
+
+  // 4. pick up the surface: soft-light the photo's detail map over the ink
+  const shaded = canvas(print.w, print.h);
+  const s = shaded.getContext("2d");
+  s.drawImage(placed, 0, 0);
+  s.globalCompositeOperation = "soft-light";
+  s.drawImage(shade, print.x, print.y, print.w, print.h, 0, 0, print.w, print.h);
+  s.globalCompositeOperation = "destination-in";
+  s.drawImage(placed, 0, 0);
+
+  ctx.save();
+  ctx.globalAlpha = 0.95;
+  ctx.drawImage(shaded, print.x, print.y);
+  ctx.restore();
 }
 
 // Turns near-white pixels transparent, for logos supplied as JPG on white.

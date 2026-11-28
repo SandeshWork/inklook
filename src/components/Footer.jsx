@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { ArrowUpRight } from "lucide-react";
 import { company, footerLinks } from "../data/siteData.js";
 
@@ -19,9 +20,11 @@ export default function Footer() {
             Whether you&rsquo;re planning an event, launching a brand, welcoming a
             new team or building a community, let&rsquo;s make something memorable.
           </p>
-          <Link to="/contact" className="btn btn--yellow">
-            Start a project <ArrowUpRight size={18} aria-hidden="true" />
-          </Link>
+          <Button asChild size="lg" variant="outline">
+            <Link to="/contact">
+              Start a project <ArrowUpRight aria-hidden="true" />
+            </Link>
+          </Button>
         </div>
 
         <div className="footer__cols">

@@ -15,7 +15,7 @@
 }
 
 .nav__mobile a.active {
-  background: var(--yellow);
+  background: var(--blue-soft);
 }
 
 /* ---------- Route loading ---------- */
@@ -37,7 +37,7 @@
   height: 40px;
   border-radius: 50%;
   border: var(--line);
-  background: conic-gradient(var(--pink) 0 25%, var(--blue) 0 50%, var(--yellow) 0 75%, var(--red) 0);
+  background: conic-gradient(var(--ink) 0 25%, var(--blue) 0 50%, var(--paper-2) 0 75%, var(--muted) 0);
   animation: spin 0.9s linear infinite;
 }
 
@@ -60,7 +60,7 @@
 }
 
 .pagehead--pink {
-  background: var(--pink);
+  background: var(--blue-soft);
 }
 
 .pagehead__title {
@@ -85,7 +85,7 @@
 }
 
 .pagehead--pink .misreg::before {
-  color: var(--yellow);
+  color: var(--blue);
 }
 
 .pagehead__lede {
@@ -115,7 +115,7 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   text-decoration: none;
-  border-bottom: 4px solid var(--pink);
+  border-bottom: 4px solid var(--blue);
   transition: gap var(--snap), border-color var(--snap);
 }
 
@@ -292,7 +292,7 @@
 
 .studio .dot.is-on {
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--pink);
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--blue);
 }
 
 .studio .input--big {
@@ -330,7 +330,7 @@
 }
 
 .upload:hover {
-  background: var(--yellow);
+  background: var(--blue-soft);
 }
 
 .upload:has(input:focus-visible) {
@@ -442,7 +442,7 @@
 .range {
   width: 100%;
   height: 44px;
-  accent-color: var(--pink);
+  accent-color: var(--ink);
   cursor: pointer;
 }
 
@@ -548,4 +548,355 @@
 
 .misprint__code .misreg::after {
   transform: translate(-0.06em, -0.03em) rotate(-1deg);
+}
+
+/* ==========================================================================
+   v3: logo, shadcn integration, real-photo studio, work page
+   ========================================================================== */
+
+/* ---------- Logo ---------- */
+
+.logo {
+  gap: 12px;
+  letter-spacing: -0.02em;
+}
+
+.logo__mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.logo__word {
+  display: grid;
+  line-height: 0.95;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.logo__word small {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- Shared bits ---------- */
+
+.tape--pink .tape__item {
+  color: var(--ink);
+}
+
+.teaser {
+  background: var(--paper);
+}
+
+.field__label {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.input {
+  border-bottom-color: var(--input);
+}
+
+.input:hover {
+  border-bottom-color: var(--ink);
+}
+
+/* shadcn Tabs inside section headers */
+.head [data-slot="tabs-list"] {
+  max-width: 100%;
+}
+
+/* ---------- Studio (real photos) ---------- */
+
+.studio__stage {
+  aspect-ratio: auto;
+  background: var(--paper-2);
+  border: var(--line);
+  box-shadow: 6px 6px 0 var(--ink);
+  border-radius: 10px;
+  max-height: calc(100vh - 130px);
+  margin-inline: auto;
+  width: 100%;
+}
+
+.studio__canvas {
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.studio__tags {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.studio__products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+
+.studio__product {
+  flex-direction: column;
+  gap: 6px;
+  height: auto;
+  padding: 8px 8px 10px;
+  border-radius: 8px;
+}
+
+.studio__product img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 5px;
+  background: var(--paper-2);
+}
+
+.studio__product[data-state="on"] img {
+  outline: 2px solid var(--paper);
+}
+
+.swatchdot {
+  width: 44px;
+  min-height: 44px;
+  padding: 5px;
+  border-radius: 999px;
+}
+
+.swatchdot span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  border: 1.5px solid rgb(0 0 0 / 0.25);
+}
+
+.swatchdot[data-state="on"] {
+  background: var(--card-bg);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.studio__switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.studio__sliders {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  align-items: end;
+}
+
+.studio__sliders .field__label {
+  display: flex;
+  justify-content: space-between;
+}
+
+.studio__reset {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+@media (max-width: 560px) {
+  .studio__sliders {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Work page ---------- */
+
+.projects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 3vw, 40px);
+}
+
+.project {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--card-bg);
+  border: var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.project--wide {
+  grid-column: 1 / -1;
+  grid-template-columns: 1.3fr 1fr;
+  grid-template-rows: auto;
+}
+
+.project__main {
+  margin: 0;
+  background: var(--paper-2);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+
+.project--wide .project__main {
+  aspect-ratio: auto;
+  min-height: 420px;
+}
+
+.project__main img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project__body {
+  padding: clamp(18px, 2.4vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.project__client {
+  font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.project__desc {
+  color: var(--ink-2);
+  max-width: 48ch;
+}
+
+.project__thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.project__thumb {
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--paper-2);
+  opacity: 0.75;
+  transition: opacity var(--snap), border-color var(--snap);
+}
+
+.project__thumb:hover {
+  opacity: 1;
+}
+
+.project__thumb.is-on {
+  opacity: 1;
+  border-color: var(--ink);
+}
+
+.project__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.projects__cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: clamp(48px, 6vw, 80px);
+  padding-top: 32px;
+  border-top: var(--line);
+  font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+@media (max-width: 860px) {
+  .projects,
+  .project--wide {
+    grid-template-columns: 1fr;
+  }
+  .project--wide .project__main {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* ---------- Posters (real photos) ---------- */
+
+.poster__img {
+  aspect-ratio: 4 / 5;
+}
+
+.poster__cat {
+  background: var(--ink);
+}
+
+/* stage: canvas fills a box that already has the photo's aspect ratio */
+.studio__stage {
+  display: block;
+  max-height: none;
+  align-self: start;
+}
+
+.studio__stage .studio__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.studio__loading {
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* mock-up canvases keep the photo's own proportions */
+.mockcanvas {
+  aspect-ratio: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.press__tee .mockcanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.teaser__proof .mockcanvas {
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.swatchdot span {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.project__body > [data-slot="badge"] {
+  align-self: flex-start;
+}
+
+.project__main img {
+  object-position: center 60%;
 }

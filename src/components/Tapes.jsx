@@ -38,9 +38,8 @@ export default function Tapes() {
       <div className="tape tape--pink">
         <Track items={goods} sep="✶" />
       </div>
-      {/* PLACEHOLDER: trustClients are not real yet. Swap for client names or logos. */}
       <div className="tape tape--ink tape--reverse">
-        <Track items={trustClients.map((c) => `Trusted by ${c}`)} sep="●" />
+        <Track items={trustClients.map((c) => `Made for ${c}`)} sep="●" />
       </div>
     </section>
   );

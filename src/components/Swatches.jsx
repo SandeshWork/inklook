@@ -4,10 +4,10 @@ import Reveal from "./Reveal.jsx";
 
 const icons = { Shirt, Gift, CalendarDays, PackageCheck };
 const inks = [
-  { cls: "pink", code: "IL-805 FLUORO PINK" },
-  { cls: "blue", code: "IL-300 RISO BLUE" },
-  { cls: "yellow", code: "IL-108 YELLOW" },
-  { cls: "red", code: "IL-032 BRIGHT RED" },
+  { cls: "ink", code: "IL-01 CHARCOAL" },
+  { cls: "blue", code: "IL-02 PRINT BLUE" },
+  { cls: "sage", code: "IL-03 SAGE" },
+  { cls: "red", code: "IL-04 CLAY" },
 ];
 
 export default function Swatches({ tag = "Services", showDetails = false, headingLevel = "h2" }) {

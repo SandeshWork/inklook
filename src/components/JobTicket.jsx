@@ -10,7 +10,7 @@ import { Factory, Package, PenTool, Search, Send, Truck } from "lucide-react";
 import { processSteps } from "../data/siteData.js";
 
 const icons = [Send, PenTool, Search, Factory, Package, Truck];
-const colours = ["pink", "blue", "yellow", "red", "green", "pink"];
+const colours = ["ink", "blue", "sage", "red", "ink", "blue"];
 
 function useWide() {
   const [wide, setWide] = useState(
