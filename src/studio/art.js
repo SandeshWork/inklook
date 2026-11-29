@@ -54,9 +54,39 @@ function isLightInk(hex) {
  * @param {"full"|"ink"} o.mode   full colour logo, or one ink colour
  * @param {string} o.ink          hex
  * @param {boolean} [o.knockout]  remove white background
+ * @param {string} [o.tagline]    optional line set under the logo or text
+ * @param {number} [o.taglineSize] tagline cap height as % of the artwork width
+ * @param {string} [o.taglineInk] hex for the tagline (defaults to o.ink)
  * @returns {{url:string,w:number,h:number,light:boolean}}
  */
 export function renderArt(o) {
+  const tagline = (o.tagline || "").trim();
+  if (!tagline) return renderMain(o);
+  const key = JSON.stringify(["tag", o.content, o.logoKey, o.text, o.mode, o.ink, o.knockout, tagline, o.taglineSize, o.taglineInk]);
+  if (cache.has(key)) return cache.get(key);
+  const main = renderMain(o);
+  const ink = o.taglineInk || o.ink;
+  const size = Math.max(8, Math.round((main.w * (o.taglineSize || 10)) / 100));
+  const font = `600 ${size}px ${FONT}`;
+  const probe = canvas(10, 10).getContext("2d");
+  probe.font = font;
+  const tw = Math.ceil(probe.measureText(tagline).width) + size * 0.4;
+  const gap = Math.round(size * 0.45);
+  const lineH = Math.ceil(size * 1.3);
+  const c = canvas(Math.max(main.w, tw), main.h + gap + lineH);
+  const ctx = c.getContext("2d");
+  ctx.drawImage(main.img, (c.width - main.w) / 2, 0, main.w, main.h);
+  ctx.font = font;
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(tagline, c.width / 2, main.h + gap + lineH / 2);
+  const res = { url: c.toDataURL("image/png"), w: c.width, h: c.height, light: main.light && isLightInk(ink) };
+  cache.set(key, res);
+  return res;
+}
+
+function renderMain(o) {
   const key = JSON.stringify([o.content, o.logoKey, o.text, o.mode, o.ink, o.knockout]);
   if (cache.has(key)) return cache.get(key);
   let out;
@@ -72,7 +102,7 @@ export function renderArt(o) {
     ctx.fillStyle = o.ink;
     ctx.textBaseline = "middle";
     ctx.fillText(label, 10, c.height / 2 + size * 0.04);
-    out = { url: c.toDataURL("image/png"), w: c.width, h: c.height, light: isLightInk(o.ink) };
+    out = { url: c.toDataURL("image/png"), w: c.width, h: c.height, light: isLightInk(o.ink), img: c };
   } else {
     const img = o.logo;
     const iw = img.naturalWidth || img.width;
@@ -87,7 +117,7 @@ export function renderArt(o) {
       ctx.fillStyle = o.ink;
       ctx.fillRect(0, 0, c.width, c.height);
     }
-    out = { url: c.toDataURL("image/png"), w: c.width, h: c.height, light: o.mode === "ink" && isLightInk(o.ink) };
+    out = { url: c.toDataURL("image/png"), w: c.width, h: c.height, light: o.mode === "ink" && isLightInk(o.ink), img: c };
   }
   cache.set(key, out);
   return out;

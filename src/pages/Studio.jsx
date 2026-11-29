@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, Download, ImagePlus, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowUpRight, Download, ImagePlus, Plus, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import PageHead from "../components/PageHead.jsx";
 import usePageMeta from "../hooks/usePageMeta.js";
@@ -35,8 +35,34 @@ function makePrint(product, view, presetId, extra = {}) {
     text: product.textFirst ? "INKLOOK" : "",
     mode: "full",
     ink: null,
+    inkHex: null,
+    tagline: "",
+    taglineSize: 10,
     ...extra,
   };
+}
+
+// "#abc123" or "abc123" -> "#abc123"; anything else -> null
+const normHex = (v) => (v && /^#?[0-9a-f]{6}$/i.test(v) ? `#${v.replace("#", "").toLowerCase()}` : null);
+
+function resolveInk(p, fallback) {
+  if (p.ink === "custom" && p.inkHex) return { id: "custom", label: `Custom ${p.inkHex.toUpperCase()}`, hex: p.inkHex };
+  return inkColours.find((c) => c.id === (p.ink || fallback)) ?? inkColours[0];
+}
+
+// A colour-wheel swatch that opens the native colour picker.
+function CustomSwatch({ value, active, onChange, label }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <label className={`swatchdot swatchdot--custom ${active ? "is-on" : ""}`}>
+          <span style={active ? { background: value } : undefined} />
+          <input type="color" className="sr-only" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+        </label>
+      </TooltipTrigger>
+      <TooltipContent>{active ? `Custom ${value.toUpperCase()}` : "Pick any colour"}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 function Section({ step, title, children, id }) {
@@ -58,7 +84,11 @@ export default function Studio() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const product = findProduct(params.get("item"));
-  const colour = findColour(product, params.get("colour"));
+  const customHex = normHex(params.get("hex"));
+  const colour =
+    params.get("colour") === "custom" && customHex
+      ? { id: "custom", label: `Custom ${customHex.toUpperCase()}`, hex: customHex }
+      : findColour(product, params.get("colour"));
   const dark = isDark(colour.hex);
   const viewIds = Object.keys(product.views);
 
@@ -83,15 +113,17 @@ export default function Studio() {
 
   const selected = prints.find((p) => p.id === selectedId) ?? null;
   const defaultInk = product.id === "pen" ? "gold" : dark ? "white" : "black";
-  const inkOf = (p) => inkColours.find((c) => c.id === (p.ink || defaultInk)) ?? inkColours[0];
+  const inkOf = (p) => resolveInk(p, defaultInk);
 
   // Artwork image for every print
   const arts = useMemo(() => {
     if (!samples || !fontsReady) return {};
     const out = {};
     for (const p of prints) {
-      const ink = inkColours.find((c) => c.id === (p.ink || defaultInk)) ?? inkColours[0];
+      const ink = resolveInk(p, defaultInk);
       out[p.id] = renderArt({
+        tagline: p.tagline,
+        taglineSize: p.taglineSize,
         content: p.content,
         logo: logo ? logo.img : dark ? samples.light : samples.dark,
         logoKey: logo ? logo.url.slice(-64) : dark ? "sample-light" : "sample",
@@ -113,7 +145,7 @@ export default function Studio() {
   const pickProduct = (id) => {
     if (!id || id === product.id) return;
     const p = findProduct(id);
-    setParam({ item: id, colour: null });
+    setParam({ item: id, colour: null, hex: null });
     const first = makePrint(p, p.start.view, p.start.preset);
     setPrints([first]);
     setSelectedId(first.id);
@@ -139,7 +171,17 @@ export default function Studio() {
   const addPlacement = () => {
     const used = new Set(prints.filter((p) => p.view === view).map((p) => p.preset));
     const free = product.views[view].presets.find((pr) => !used.has(pr.id)) ?? product.views[view].presets[0];
-    const base = selected ? { content: selected.content, text: selected.text, mode: selected.mode, ink: selected.ink } : {};
+    const base = selected
+      ? {
+          content: selected.content,
+          text: selected.text,
+          mode: selected.mode,
+          ink: selected.ink,
+          inkHex: selected.inkHex,
+          tagline: selected.tagline,
+          taglineSize: selected.taglineSize,
+        }
+      : {};
     const p = makePrint(product, view, free.id, base);
     setPrints((all) => [...all, p]);
     setSelectedId(p.id);
@@ -257,24 +299,23 @@ export default function Studio() {
     }
   };
 
-  const send = async () => {
+  // kind: "quote" sends the proof as-is; "designs" asks the team for more design options.
+  const send = async (kind = "quote") => {
     setBusy(true);
     try {
       const proof = await makeProof("image/jpeg", 0.8);
       const lines = prints.map((p) => {
         const what = p.content === "text" ? `text "${p.text || "YOUR BRAND"}"` : logo ? `logo "${logo.name}"` : "logo (to be supplied)";
+        const tag = p.tagline?.trim() ? ` with tagline "${p.tagline.trim()}"` : "";
         const style = p.content === "logo" && (!logo || p.mode === "full") ? "full colour" : inkOf(p).label.toLowerCase();
-        return `${placementName(p)}: ${what}, ${style}`;
+        return `${placementName(p)}: ${what}${tag}, ${style}`;
       });
-      navigate("/contact", {
-        state: {
-          prefill: {
-            need: product.need,
-            details: `Mock-up Studio proof. ${colour.label} ${product.label}. ${lines.join("; ")}.`,
-            proof,
-          },
-        },
-      });
+      const summary = `${colour.label} ${product.label}. ${lines.join("; ")}.`;
+      const details =
+        kind === "designs"
+          ? `I'd like to see more design options. Starting point from the Mock-up Studio: ${summary} Please suggest a few other layouts and colourways.`
+          : `Mock-up Studio proof. ${summary}`;
+      navigate("/contact", { state: { prefill: { need: product.need, details, proof } } });
     } catch {
       toast.error("Couldn't build the proof. Please try again.");
       setBusy(false);
@@ -377,7 +418,14 @@ export default function Studio() {
                     <TooltipContent>{c.label}</TooltipContent>
                   </Tooltip>
                 ))}
+                <CustomSwatch
+                  value={colour.hex}
+                  active={colour.id === "custom"}
+                  label={`Custom ${product.label.toLowerCase()} colour`}
+                  onChange={(hex) => setParam({ colour: "custom", hex: hex.slice(1) })}
+                />
               </ToggleGroup>
+              <p className="field__note">Need your brand colour? Use the colour wheel. We'll confirm the closest available match before printing.</p>
             </Section>
 
             <Section step="03" title="Your logo" id="logo-label">
@@ -501,10 +549,38 @@ export default function Studio() {
                       <ToggleGroupItem value="ink">One ink colour</ToggleGroupItem>
                     </ToggleGroup>
                   )}
-                  {(selected.content === "text" || (logo && selected.mode === "ink")) && (
+                  <div className="studio__tagline">
+                    <Label htmlFor="tagline-input" className="field__value">
+                      Tagline <span className="studio__optional">optional</span>
+                    </Label>
+                    <input
+                      id="tagline-input"
+                      className="input"
+                      maxLength={40}
+                      placeholder="e.g. Built for builders"
+                      value={selected.tagline}
+                      onChange={(e) => updateSelected({ tagline: e.target.value })}
+                    />
+                    {selected.tagline.trim() && (
+                      <div className="field">
+                        <Label className="field__label" id="tagline-size-label">
+                          Tagline font size <span className="field__value">{selected.taglineSize}</span>
+                        </Label>
+                        <Slider
+                          aria-labelledby="tagline-size-label"
+                          min={4}
+                          max={30}
+                          step={1}
+                          value={[selected.taglineSize]}
+                          onValueChange={([v]) => updateSelected({ taglineSize: v })}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  {(selected.content === "text" || (logo && selected.mode === "ink") || selected.tagline.trim()) && (
                     <div className="studio__inks">
                       <span className="field__value" id="ink-label">
-                        Ink: {selInk.label}
+                        {selected.content === "text" || (logo && selected.mode === "ink") ? "Ink" : "Tagline ink"}: {selInk.label}
                       </span>
                       <ToggleGroup type="single" value={selInk.id} onValueChange={(v) => v && updateSelected({ ink: v })} aria-labelledby="ink-label">
                         {inkColours.map((c) => (
@@ -517,6 +593,12 @@ export default function Studio() {
                             <TooltipContent>{c.label}</TooltipContent>
                           </Tooltip>
                         ))}
+                        <CustomSwatch
+                          value={selInk.hex}
+                          active={selInk.id === "custom"}
+                          label="Custom ink colour"
+                          onChange={(hex) => updateSelected({ ink: "custom", inkHex: hex })}
+                        />
                       </ToggleGroup>
                     </div>
                   )}
@@ -547,7 +629,7 @@ export default function Studio() {
             )}
 
             <div className="studio__actions">
-              <Button onClick={send} disabled={busy || !prints.length}>
+              <Button onClick={() => send("quote")} disabled={busy || !prints.length}>
                 Send this proof to a quote <ArrowUpRight />
               </Button>
               <Button variant="outline" onClick={download} disabled={busy}>
@@ -558,6 +640,19 @@ export default function Studio() {
               The proof includes every side that has a print. It shows placement and colour, not the final print. Our
               designers check artwork, sizes and print method before anything is produced.
             </p>
+
+            <div className="studio__more">
+              <span className="studio__more-icon" aria-hidden="true">
+                <Sparkles />
+              </span>
+              <div>
+                <strong>Want to see more designs?</strong>
+                <p>Tell us about your brand and our designers will send you a few more layouts and colourways to choose from.</p>
+              </div>
+              <Button variant="outline" onClick={() => send("designs")} disabled={busy}>
+                See more designs <ArrowUpRight />
+              </Button>
+            </div>
           </div>
         </div>
       </section>

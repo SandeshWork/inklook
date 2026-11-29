@@ -11,7 +11,8 @@ const unsplash = (id, w = 1200) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
 
 export const siteImages = {
-  heroBadge: unsplash("photo-1622560480605-d83c853bc5c3", 900),
+  // Pixabay (free licence): "woman-guide-badge" by Surprising_Media, "name-tag" by BRRT. Rehosted in /public/stock.
+  heroBadge: "/stock/badge-holders.webp",
 
   event: unsplash("photo-1540575467063-178a50c2df87", 1600),
   gifting: unsplash("photo-1549465220-1a8b9238cd48", 1600),
@@ -22,7 +23,7 @@ export const siteImages = {
   productHoodie: unsplash("photo-1556821840-3a63f95609a7", 900),
   productCap: unsplash("photo-1588850561407-ed78c282e89b", 900),
   productTote: unsplash("photo-1591561954557-26941169b49e", 900),
-  productLanyard: unsplash("photo-1622560480605-d83c853bc5c3", 900),
+  productLanyard: "/stock/lanyard.webp",
   productNotebook: unsplash("photo-1531346878377-a5be20888e57", 900),
   productBottle: unsplash("photo-1602143407151-7111542de6e8", 900),
   productMug: unsplash("photo-1514228742587-6b1558fcca3d", 900),
