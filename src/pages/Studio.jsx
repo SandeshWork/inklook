@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, Download, ImagePlus, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowUpRight, Download, ImagePlus, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import PageHead from "../components/PageHead.jsx";
 import usePageMeta from "../hooks/usePageMeta.js";
@@ -12,31 +12,40 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import {
-  defaultInk,
-  findProduct,
-  findVariant,
-  groups,
-  inkColours,
-  photoNote,
-  products,
-  spec,
-} from "../studio/mockups.js";
-import { knockOutWhite, loadBlank, loadImage, renderMockup } from "../studio/render.js";
+import ProductSvg from "../studio/ProductSvg.jsx";
+import { findColour, findPreset, findProduct, groups, inkColours, products } from "../studio/products.jsx";
+import { isDark } from "../studio/colour.js";
+import { loadImage, readFile, renderArt } from "../studio/art.js";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
-const SAMPLE_LOGO = "/inklook-logo.png";
-const SAMPLE_LOGO_LIGHT = "/inklook-logo-light.png";
+let nextId = 1;
 
-function Field({ label, htmlFor, children, hint }) {
+function makePrint(product, view, presetId, extra = {}) {
+  const preset = findPreset(product, view, presetId) ?? product.views[view].presets[0];
+  return {
+    id: `p${nextId++}`,
+    view,
+    preset: preset.id,
+    x: preset.x,
+    y: preset.y,
+    w: preset.w,
+    rot: preset.rot || 0,
+    content: product.textFirst ? "text" : "logo",
+    text: product.textFirst ? "INKLOOK" : "",
+    mode: "full",
+    ink: null,
+    ...extra,
+  };
+}
+
+function Section({ step, title, children, id }) {
   return (
-    <div className="field">
-      <Label htmlFor={htmlFor} className="field__label">
-        {label}
-      </Label>
+    <div className="field" role="group" aria-labelledby={id}>
+      <span className="field__label" id={id}>
+        {step} · {title}
+      </span>
       {children}
-      {hint && <p className="field__note">{hint}</p>}
     </div>
   );
 }
@@ -44,95 +53,163 @@ function Field({ label, htmlFor, children, hint }) {
 export default function Studio() {
   usePageMeta(
     "Mock-up Studio",
-    "Upload your logo and preview it on real InkLook products: tees, hoodies, polos, tumblers, bottles, totes, notebooks and pens.",
+    "Upload your logo and place it anywhere on tees, hoodies, sweatshirts, polos, caps, totes, mugs, bottles, tumblers, notebooks and pens.",
   );
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const product = findProduct(params.get("item"));
-  const variant = findVariant(product, params.get("v"));
-  const inkId = params.get("ink") || defaultInk(variant);
-  const ink = inkColours.find((c) => c.id === inkId) ?? inkColours[0];
+  const colour = findColour(product, params.get("colour"));
+  const dark = isDark(colour.hex);
+  const viewIds = Object.keys(product.views);
 
-  const [text, setText] = useState("");
-  const [samples, setSamples] = useState({ dark: null, light: null });
-  const [logo, setLogo] = useState(null); // { img, knocked, name, url }
-  const [logoMode, setLogoMode] = useState("full");
+  const [view, setView] = useState(product.start.view);
+  const [prints, setPrints] = useState(() => [makePrint(product, product.start.view, product.start.preset)]);
+  const [selectedId, setSelectedId] = useState(() => prints[0]?.id);
+  const [logo, setLogo] = useState(null); // { img, name, url }
   const [knockout, setKnockout] = useState(false);
-  const [scale, setScale] = useState(1);
-  const [offX, setOffX] = useState(0);
-  const [offY, setOffY] = useState(0);
+  const [samples, setSamples] = useState(null);
+  const [fontsReady, setFontsReady] = useState(false);
   const [error, setError] = useState("");
-  const [loaded, setLoaded] = useState({ id: null, assets: null });
-  const canvasRef = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const svgRef = useRef(null);
   const fileRef = useRef(null);
 
-  const update = (patch) => {
+  useEffect(() => {
+    Promise.all([loadImage("/inklook-logo.png"), loadImage("/inklook-logo-light.png")])
+      .then(([d, l]) => setSamples({ dark: d, light: l }))
+      .catch(() => {});
+    document.fonts.load('800 80px "Bricolage Grotesque"').finally(() => setFontsReady(true));
+  }, []);
+
+  const selected = prints.find((p) => p.id === selectedId) ?? null;
+  const defaultInk = product.id === "pen" ? "gold" : dark ? "white" : "black";
+  const inkOf = (p) => inkColours.find((c) => c.id === (p.ink || defaultInk)) ?? inkColours[0];
+
+  // Artwork image for every print
+  const arts = useMemo(() => {
+    if (!samples || !fontsReady) return {};
+    const out = {};
+    for (const p of prints) {
+      const ink = inkColours.find((c) => c.id === (p.ink || defaultInk)) ?? inkColours[0];
+      out[p.id] = renderArt({
+        content: p.content,
+        logo: logo ? logo.img : dark ? samples.light : samples.dark,
+        logoKey: logo ? logo.url.slice(-64) : dark ? "sample-light" : "sample",
+        text: p.text,
+        mode: logo ? p.mode : "full",
+        ink: ink.hex,
+        knockout: logo ? knockout : false,
+      });
+    }
+    return out;
+  }, [prints, samples, fontsReady, logo, knockout, dark, defaultInk]);
+
+  const setParam = (patch) => {
     const next = new URLSearchParams(params);
-    Object.entries(patch).forEach(([k, v]) => (v == null ? next.delete(k) : next.set(k, v)));
+    Object.entries(patch).forEach(([k, val]) => (val == null ? next.delete(k) : next.set(k, val)));
     setParams(next, { replace: true, preventScrollReset: true });
   };
 
-  useEffect(() => {
-    Promise.all([loadImage(SAMPLE_LOGO), loadImage(SAMPLE_LOGO_LIGHT)])
-      .then(([dark, light]) => setSamples({ dark, light }))
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    let live = true;
-    loadBlank(variant.id)
-      .then((a) => live && setLoaded({ id: variant.id, assets: a }))
-      .catch(() => setError("The product photo failed to load. Refresh to try again."));
-    return () => {
-      live = false;
-    };
-  }, [variant.id]);
-
-  const assets = loaded.id === variant.id ? loaded.assets : null;
-  const sample = variant.surface === "dark" ? samples.light : samples.dark;
-  // Narrow products (pens) show sample text instead of the round sample logo.
-  const artLogo = logo ? (knockout ? logo.knocked : logo.img) : variant.sampleText ? null : sample;
-  const shownText = text || (!logo && variant.sampleText ? variant.sampleText : "");
-  const art = {
-    logo: artLogo,
-    logoMode: logo ? logoMode : "full",
-    inkHex: ink.hex,
-    text: shownText,
-    scale,
-    offsetX: offX,
-    offsetY: offY,
+  const pickProduct = (id) => {
+    if (!id || id === product.id) return;
+    const p = findProduct(id);
+    setParam({ item: id, colour: null });
+    const first = makePrint(p, p.start.view, p.start.preset);
+    setPrints([first]);
+    setSelectedId(first.id);
+    setView(p.start.view);
   };
 
-  useEffect(() => {
-    if (!assets || !canvasRef.current) return;
-    let cancelled = false;
-    document.fonts.load('800 40px "Bricolage Grotesque"').finally(() => {
-      if (!cancelled) renderMockup(canvasRef.current, assets, spec(variant.id), art);
-    });
-    return () => {
-      cancelled = true;
-    };
-    // art is rebuilt every render; list its parts instead
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assets, variant.id, artLogo, logoMode, ink.hex, shownText, scale, offX, offY, logo]);
+  const updateSelected = (patch) => setPrints((all) => all.map((p) => (p.id === selectedId ? { ...p, ...patch } : p)));
 
+  const applyPreset = (viewId, presetId) => {
+    if (!presetId) return;
+    const preset = findPreset(product, viewId, presetId);
+    if (!preset) return;
+    if (!selected) {
+      const p = makePrint(product, viewId, presetId);
+      setPrints((all) => [...all, p]);
+      setSelectedId(p.id);
+    } else {
+      updateSelected({ view: viewId, preset: preset.id, x: preset.x, y: preset.y, w: preset.w, rot: preset.rot || 0 });
+    }
+    setView(viewId);
+  };
+
+  const addPlacement = () => {
+    const used = new Set(prints.filter((p) => p.view === view).map((p) => p.preset));
+    const free = product.views[view].presets.find((pr) => !used.has(pr.id)) ?? product.views[view].presets[0];
+    const base = selected ? { content: selected.content, text: selected.text, mode: selected.mode, ink: selected.ink } : {};
+    const p = makePrint(product, view, free.id, base);
+    setPrints((all) => [...all, p]);
+    setSelectedId(p.id);
+  };
+
+  const removePrint = (id) => {
+    setPrints((all) => all.filter((p) => p.id !== id));
+    if (id === selectedId) setSelectedId(null);
+  };
+
+  // ---------- drag, resize, rotate on the stage ----------
+  const toSvg = useCallback((e) => {
+    const svg = svgRef.current;
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }, []);
+
+  const onGrab = (e, p, mode) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedId(p.id);
+    const start = toSvg(e);
+    const orig = { ...p };
+    const startDist = Math.hypot(start.x - orig.x, start.y - orig.y) || 1;
+    const move = (ev) => {
+      const now = toSvg(ev);
+      let patch;
+      if (mode === "move") patch = { x: orig.x + now.x - start.x, y: orig.y + now.y - start.y, preset: null };
+      else if (mode === "resize") {
+        const d = Math.hypot(now.x - orig.x, now.y - orig.y);
+        patch = { w: Math.max(18, Math.min(560, (orig.w * d) / startDist)), preset: null };
+      } else {
+        const ang = (Math.atan2(now.y - orig.y, now.x - orig.x) * 180) / Math.PI + 90;
+        patch = { rot: Math.round(((ang + 540) % 360) - 180), preset: null };
+      }
+      setPrints((all) => all.map((q) => (q.id === p.id ? { ...q, ...patch } : q)));
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const onStageKey = (e) => {
+    if (!selected) return;
+    const step = e.shiftKey ? 16 : 4;
+    const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (delta) {
+      e.preventDefault();
+      updateSelected({ x: selected.x + delta[0], y: selected.y + delta[1], preset: null });
+    }
+    if (e.key === "Delete" || e.key === "Backspace") removePrint(selected.id);
+  };
+
+  // ---------- logo upload ----------
   const onFile = async (file) => {
     setError("");
     if (!file) return;
-    if (!ACCEPT.includes(file.type)) {
-      setError("That file type isn't supported. Use a PNG, JPG, WebP or SVG.");
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setError("That file is over 5 MB. Try a smaller export of your logo.");
-      return;
-    }
-    const url = URL.createObjectURL(file);
+    if (!ACCEPT.includes(file.type)) return setError("That file type isn't supported. Use a PNG, JPG, WebP or SVG.");
+    if (file.size > MAX_BYTES) return setError("That file is over 5 MB. Try a smaller export of your logo.");
     try {
+      const url = await readFile(file);
       const img = await loadImage(url);
-      setLogo({ img, knocked: knockOutWhite(img), name: file.name, url });
+      setLogo({ img, url, name: file.name });
       setKnockout(file.type === "image/jpeg");
-      setLogoMode("full");
+      if (!product.textFirst) setPrints((all) => all.map((p) => ({ ...p, content: "logo" })));
     } catch {
       setError("We couldn't read that image. Try exporting it again as PNG.");
     }
@@ -143,85 +220,128 @@ export default function Studio() {
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const resetPlacement = () => {
-    setScale(1);
-    setOffX(0);
-    setOffY(0);
+  // ---------- proof ----------
+  const placementName = (p) => {
+    const preset = p.preset && findPreset(product, p.view, p.preset);
+    const where = preset ? preset.label : "Custom position";
+    return viewIds.length > 1 ? `${product.views[p.view].label} · ${where}` : where;
   };
 
-  const proof = (type = "image/png", quality) => {
-    const out = document.createElement("canvas");
-    renderMockup(out, assets, spec(variant.id), art);
-    return out.toDataURL(type, quality);
-  };
-
-  const download = () => {
-    const a = document.createElement("a");
-    a.href = proof();
-    a.download = `inklook-proof-${variant.id}.png`;
-    a.click();
-    toast.success("Proof downloaded", { description: `${product.label}, ${variant.label}` });
-  };
-
-  const send = () => {
-    const parts = [
-      `Mock-up Studio proof: ${product.label} (${variant.label})`,
-      logo ? `logo file "${logo.name}" (${logoMode === "ink" ? `one colour, ${ink.label.toLowerCase()}` : "full colour"})` : null,
-      text ? `text "${text}" in ${ink.label.toLowerCase()}` : null,
-    ].filter(Boolean);
-    navigate("/contact", {
-      state: { prefill: { need: product.need, details: `${parts.join(", ")}.`, proof: proof("image/jpeg", 0.72) } },
+  const makeProof = async (type, quality) => {
+    const withPrints = viewIds.filter((id) => prints.some((p) => p.view === id));
+    const { exportProof } = await import("../studio/exportProof.js");
+    return exportProof({
+      product,
+      colour: colour.hex,
+      colourLabel: colour.label,
+      views: withPrints.length ? withPrints : [view],
+      prints,
+      arts,
+      type,
+      quality,
     });
   };
 
-  const pickProduct = (id) => {
-    if (!id) return;
-    const p = findProduct(id);
-    update({ item: id, v: null, ink: p.variants[0].ink ?? null });
-    resetPlacement();
+  const download = async () => {
+    setBusy(true);
+    try {
+      const a = document.createElement("a");
+      a.href = await makeProof("image/png");
+      a.download = `inklook-proof-${product.id}-${colour.id}.png`;
+      a.click();
+      toast.success("Proof downloaded", { description: `${colour.label} ${product.label}` });
+    } catch {
+      toast.error("Couldn't build the proof. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const activeGroup = product.group;
-  const s = spec(variant.id);
+  const send = async () => {
+    setBusy(true);
+    try {
+      const proof = await makeProof("image/jpeg", 0.8);
+      const lines = prints.map((p) => {
+        const what = p.content === "text" ? `text "${p.text || "YOUR BRAND"}"` : logo ? `logo "${logo.name}"` : "logo (to be supplied)";
+        const style = p.content === "logo" && (!logo || p.mode === "full") ? "full colour" : inkOf(p).label.toLowerCase();
+        return `${placementName(p)}: ${what}, ${style}`;
+      });
+      navigate("/contact", {
+        state: {
+          prefill: {
+            need: product.need,
+            details: `Mock-up Studio proof. ${colour.label} ${product.label}. ${lines.join("; ")}.`,
+            proof,
+          },
+        },
+      });
+    } catch {
+      toast.error("Couldn't build the proof. Please try again.");
+      setBusy(false);
+    }
+  };
+
+  const selInk = selected ? inkOf(selected) : null;
 
   return (
     <>
       <PageHead
         sheet="Mock-up Studio"
-        title="See it"
-        accent="on the real thing."
-        lede="Upload your logo and try it on products we've actually made. Every blank here is one of our own production photos."
+        title="Put your logo"
+        accent="anywhere."
+        lede="Pick a product and a colour, upload your logo, then drag it wherever you want it: left chest, a sleeve, the full back, or a spot of your own."
       />
 
       <section className="section studio">
         <div className="wrap studio__grid">
-          <div
-            className="studio__stage"
-            style={s ? { aspectRatio: `${s.w} / ${s.h}`, width: `min(100%, calc((100vh - 150px) * ${(s.w / s.h).toFixed(3)}))` } : undefined}
-          >
-            <canvas
-              ref={canvasRef}
-              className={`studio__canvas ${assets ? "" : "is-loading"}`}
-              width={s?.w}
-              height={s?.h}
-              role="img"
-              aria-label={`${product.label}, ${variant.label}, printed with ${logo ? "your logo" : "a sample logo"}${text ? ` and the text ${text}` : ""}`}
-            />
-            {!assets && (
-              <p className="studio__loading" role="status">
-                Loading the blank…
-              </p>
+          <div className="studio__left">
+            {viewIds.length > 1 && (
+              <Tabs value={view} onValueChange={setView} className="studio__views">
+                <TabsList aria-label="Product side">
+                  {viewIds.map((id) => (
+                    <TabsTrigger key={id} value={id}>
+                      {product.views[id].label}
+                      {prints.some((p) => p.view === id) && <span className="studio__dot" aria-hidden="true" />}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             )}
-            <div className="studio__tags">
-              <Badge variant="solid">{product.label}</Badge>
-              <Badge>{variant.label}</Badge>
-              {!logo && <Badge variant="brand">{variant.sampleText ? "Sample text" : "Sample logo"}</Badge>}
+            <div
+              className="studio__stage studio__stage--svg"
+              tabIndex={0}
+              onKeyDown={onStageKey}
+              onPointerDown={() => setSelectedId(null)}
+              aria-label="Mock-up preview. Select a placement, then use the arrow keys to move it."
+            >
+              <ProductSvg
+                ref={svgRef}
+                product={product}
+                view={view}
+                colour={colour.hex}
+                prints={prints.filter((p) => p.view === view)}
+                arts={arts}
+                selectedId={selectedId}
+                interactive
+                onGrab={onGrab}
+                className="studio__svg"
+                title={`${colour.label} ${product.label}, ${product.views[view].label.toLowerCase()}`}
+              />
+              <div className="studio__tags">
+                <Badge variant="solid">{product.label}</Badge>
+                <Badge>{colour.label}</Badge>
+                {!logo && <Badge variant="brand">Sample logo</Badge>}
+              </div>
             </div>
+            <p className="field__note studio__hint">
+              Drag a print to move it. Drag the blue square to resize and the circle to rotate. Arrow keys nudge the
+              selected print.
+            </p>
           </div>
 
           <div className="studio__panel">
-            <Tabs value={activeGroup} onValueChange={(g) => pickProduct(products.find((p) => p.group === g)?.id)}>
-              <span className="field__label">01 · Pick a product</span>
+            <Tabs value={product.group} onValueChange={(g) => pickProduct(products.find((p) => p.group === g)?.id)}>
+              <span className="field__label">01 · Product</span>
               <TabsList aria-label="Product groups">
                 {groups.map((g) => (
                   <TabsTrigger key={g} value={g}>
@@ -231,18 +351,12 @@ export default function Studio() {
               </TabsList>
               {groups.map((g) => (
                 <TabsContent key={g} value={g}>
-                  <ToggleGroup
-                    type="single"
-                    value={product.id}
-                    onValueChange={pickProduct}
-                    className="studio__products"
-                    aria-label={`${g} products`}
-                  >
+                  <ToggleGroup type="single" value={product.id} onValueChange={pickProduct} className="studio__products" aria-label={`${g} products`}>
                     {products
                       .filter((p) => p.group === g)
                       .map((p) => (
                         <ToggleGroupItem key={p.id} value={p.id} className="studio__product">
-                          <img src={`/mockups/${p.variants[0].id}.webp`} alt="" loading="lazy" />
+                          <ProductSvg product={p} view={p.start.view} colour={p.colours[0].hex} className="studio__thumb" title="" />
                           <span>{p.label}</span>
                         </ToggleGroupItem>
                       ))}
@@ -251,42 +365,22 @@ export default function Studio() {
               ))}
             </Tabs>
 
-            {product.variants.length > 1 && (
-              <div className="field">
-                <span className="field__label" id="variant-label">
-                  02 · {product.variantKind === "view" ? "Print side" : "Colour"}:{" "}
-                  <span className="field__value">{variant.label}</span>
-                </span>
-                <ToggleGroup
-                  type="single"
-                  value={variant.id}
-                  onValueChange={(v) => v && update({ v, ink: null })}
-                  aria-labelledby="variant-label"
-                >
-                  {product.variants.map((v) =>
-                    v.swatch ? (
-                      <Tooltip key={v.id}>
-                        <TooltipTrigger asChild>
-                          <ToggleGroupItem value={v.id} aria-label={v.label} className="swatchdot">
-                            <span style={{ background: v.swatch }} />
-                          </ToggleGroupItem>
-                        </TooltipTrigger>
-                        <TooltipContent>{v.label}</TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      <ToggleGroupItem key={v.id} value={v.id}>
-                        {v.label}
+            <Section step="02" title={`Colour: ${colour.label}`} id="colour-label">
+              <ToggleGroup type="single" value={colour.id} onValueChange={(id) => id && setParam({ colour: id })} aria-labelledby="colour-label">
+                {product.colours.map((c) => (
+                  <Tooltip key={c.id}>
+                    <TooltipTrigger asChild>
+                      <ToggleGroupItem value={c.id} aria-label={c.label} className="swatchdot">
+                        <span style={{ background: c.hex }} />
                       </ToggleGroupItem>
-                    ),
-                  )}
-                </ToggleGroup>
-              </div>
-            )}
+                    </TooltipTrigger>
+                    <TooltipContent>{c.label}</TooltipContent>
+                  </Tooltip>
+                ))}
+              </ToggleGroup>
+            </Section>
 
-            <div className="field">
-              <span className="field__label" id="logo-label">
-                {product.variants.length > 1 ? "03" : "02"} · Your logo
-              </span>
+            <Section step="03" title="Your logo" id="logo-label">
               {logo ? (
                 <div className="upload upload--done">
                   <img src={logo.url} alt="" className="upload__thumb" />
@@ -314,7 +408,6 @@ export default function Studio() {
                     type="file"
                     accept={ACCEPT.join(",")}
                     className="sr-only"
-                    aria-labelledby="logo-label"
                     aria-describedby={error ? "logo-error" : "logo-note"}
                     onChange={(e) => onFile(e.target.files?.[0])}
                   />
@@ -328,97 +421,145 @@ export default function Studio() {
               <p className="field__note" id="logo-note">
                 Your file stays in your browser. Nothing is uploaded.
               </p>
-
               {logo && (
-                <div className="studio__logoopts">
-                  <ToggleGroup type="single" value={logoMode} onValueChange={(v) => v && setLogoMode(v)} aria-label="Print style">
-                    <ToggleGroupItem value="full">Full colour</ToggleGroupItem>
-                    <ToggleGroupItem value="ink">One ink colour</ToggleGroupItem>
-                  </ToggleGroup>
-                  <div className="studio__switch">
-                    <Switch id="knockout" checked={knockout} onCheckedChange={setKnockout} />
-                    <Label htmlFor="knockout">Remove white background</Label>
-                  </div>
+                <div className="studio__switch">
+                  <Switch id="knockout" checked={knockout} onCheckedChange={setKnockout} />
+                  <Label htmlFor="knockout">Remove white background</Label>
                 </div>
               )}
-            </div>
+            </Section>
 
-            <Field label="Text (optional)" htmlFor="brand-text">
-              <input
-                id="brand-text"
-                className="input"
-                maxLength={24}
-                placeholder="Add a line, e.g. your event name"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </Field>
-
-            <div className="field">
-              <span className="field__label" id="ink-label">
-                Ink {logo && logoMode === "full" ? "(text only)" : ""}:{" "}
-                <span className="field__value">{ink.label}</span>
-              </span>
-              <ToggleGroup
-                type="single"
-                value={ink.id}
-                onValueChange={(v) => v && update({ ink: v })}
-                aria-labelledby="ink-label"
-              >
-                {inkColours.map((c) => (
-                  <Tooltip key={c.id}>
-                    <TooltipTrigger asChild>
-                      <ToggleGroupItem value={c.id} aria-label={c.label} className="swatchdot">
-                        <span style={{ background: c.hex }} />
-                      </ToggleGroupItem>
-                    </TooltipTrigger>
-                    <TooltipContent>{c.label}</TooltipContent>
-                  </Tooltip>
-                ))}
-              </ToggleGroup>
-            </div>
-
-            <div className="studio__sliders">
-              <div className="field">
-                <Label className="field__label" id="size-label">
-                  Size <span className="field__value">{Math.round(scale * 100)}%</span>
-                </Label>
-                <Slider aria-labelledby="size-label" min={0.4} max={1.3} step={0.05} value={[scale]} onValueChange={([v]) => setScale(v)} />
-              </div>
-              <div className="field">
-                <Label className="field__label" id="x-label">
-                  Left / right
-                </Label>
-                <Slider aria-labelledby="x-label" min={-0.3} max={0.3} step={0.01} value={[offX]} onValueChange={([v]) => setOffX(v)} />
-              </div>
-              <div className="field">
-                <Label className="field__label" id="y-label">
-                  Up / down
-                </Label>
-                <Slider aria-labelledby="y-label" min={-0.3} max={0.3} step={0.01} value={[offY]} onValueChange={([v]) => setOffY(v)} />
-              </div>
-              <Button variant="ghost" size="sm" onClick={resetPlacement} className="studio__reset">
-                <RotateCcw /> Reset placement
+            <Section step="04" title="Placements" id="placements-label">
+              {prints.length > 0 && (
+                <ul className="placements">
+                  {prints.map((p) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        className={`placement ${p.id === selectedId ? "is-on" : ""}`}
+                        aria-pressed={p.id === selectedId}
+                        onClick={() => {
+                          setSelectedId(p.id);
+                          setView(p.view);
+                        }}
+                      >
+                        {placementName(p)}
+                      </button>
+                      <Button variant="ghost" size="icon" onClick={() => removePrint(p.id)} aria-label={`Remove ${placementName(p)}`}>
+                        <X />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Button variant="outline" size="sm" onClick={addPlacement} className="self-start">
+                <Plus /> Add a print on the {product.views[view].label.toLowerCase()}
               </Button>
-            </div>
+            </Section>
+
+            {selected && (
+              <>
+                <Section step="05" title="Position" id="position-label">
+                  {viewIds.map((vid) => (
+                    <div key={vid} className="presets">
+                      {viewIds.length > 1 && <span className="presets__view">{product.views[vid].label}</span>}
+                      <ToggleGroup
+                        type="single"
+                        value={selected.view === vid ? selected.preset || "" : ""}
+                        onValueChange={(id) => applyPreset(vid, id)}
+                        aria-label={`${product.views[vid].label} positions`}
+                      >
+                        {product.views[vid].presets.map((pr) => (
+                          <ToggleGroupItem key={pr.id} value={pr.id} className="preset">
+                            {pr.label}
+                          </ToggleGroupItem>
+                        ))}
+                      </ToggleGroup>
+                    </div>
+                  ))}
+                  <p className="field__note">Or drag it anywhere on the {product.label.toLowerCase()}.</p>
+                </Section>
+
+                <Section step="06" title="This print" id="print-label">
+                  <ToggleGroup type="single" value={selected.content} onValueChange={(v) => v && updateSelected({ content: v })} aria-label="Print content">
+                    <ToggleGroupItem value="logo">Logo</ToggleGroupItem>
+                    <ToggleGroupItem value="text">Text</ToggleGroupItem>
+                  </ToggleGroup>
+                  {selected.content === "text" && (
+                    <input
+                      className="input studio__text"
+                      maxLength={28}
+                      placeholder="YOUR BRAND"
+                      aria-label="Print text"
+                      value={selected.text}
+                      onChange={(e) => updateSelected({ text: e.target.value })}
+                    />
+                  )}
+                  {selected.content === "logo" && logo && (
+                    <ToggleGroup type="single" value={selected.mode} onValueChange={(v) => v && updateSelected({ mode: v })} aria-label="Print style">
+                      <ToggleGroupItem value="full">Full colour</ToggleGroupItem>
+                      <ToggleGroupItem value="ink">One ink colour</ToggleGroupItem>
+                    </ToggleGroup>
+                  )}
+                  {(selected.content === "text" || (logo && selected.mode === "ink")) && (
+                    <div className="studio__inks">
+                      <span className="field__value" id="ink-label">
+                        Ink: {selInk.label}
+                      </span>
+                      <ToggleGroup type="single" value={selInk.id} onValueChange={(v) => v && updateSelected({ ink: v })} aria-labelledby="ink-label">
+                        {inkColours.map((c) => (
+                          <Tooltip key={c.id}>
+                            <TooltipTrigger asChild>
+                              <ToggleGroupItem value={c.id} aria-label={c.label} className="swatchdot">
+                                <span style={{ background: c.hex }} />
+                              </ToggleGroupItem>
+                            </TooltipTrigger>
+                            <TooltipContent>{c.label}</TooltipContent>
+                          </Tooltip>
+                        ))}
+                      </ToggleGroup>
+                    </div>
+                  )}
+                  <div className="studio__sliders">
+                    <div className="field">
+                      <Label className="field__label" id="size-label">
+                        Size <span className="field__value">{Math.round(selected.w)}</span>
+                      </Label>
+                      <Slider aria-labelledby="size-label" min={18} max={520} step={2} value={[selected.w]} onValueChange={([v]) => updateSelected({ w: v, preset: null })} />
+                    </div>
+                    <div className="field">
+                      <Label className="field__label" id="rot-label">
+                        Rotation <span className="field__value">{selected.rot}°</span>
+                      </Label>
+                      <Slider aria-labelledby="rot-label" min={-180} max={180} step={1} value={[selected.rot]} onValueChange={([v]) => updateSelected({ rot: v, preset: null })} />
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="studio__reset"
+                      onClick={() => applyPreset(selected.view, selected.preset || product.views[selected.view].presets[0].id)}
+                    >
+                      <RotateCcw /> Snap to preset
+                    </Button>
+                  </div>
+                </Section>
+              </>
+            )}
 
             <div className="studio__actions">
-              <Button onClick={send} disabled={!assets}>
+              <Button onClick={send} disabled={busy || !prints.length}>
                 Send this proof to a quote <ArrowUpRight />
               </Button>
-              <Button variant="outline" onClick={download} disabled={!assets}>
+              <Button variant="outline" onClick={download} disabled={busy}>
                 <Download /> Download proof
               </Button>
             </div>
-
             <p className="field__note">
-              A proof shows placement and colour, not the final print. Our designers check artwork,
-              sizes and print method before anything is produced.
+              The proof includes every side that has a print. It shows placement and colour, not the final print. Our
+              designers check artwork, sizes and print method before anything is produced.
             </p>
           </div>
         </div>
-
-        <p className="wrap studio__credits mono">{photoNote}</p>
       </section>
     </>
   );

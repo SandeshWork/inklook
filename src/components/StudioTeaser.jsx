@@ -5,9 +5,9 @@ import MockupCanvas from "./MockupCanvas.jsx";
 import Reveal from "./Reveal.jsx";
 
 const samples = [
-  { variant: "tumbler-black", name: "tumbler", tilt: -3 },
-  { variant: "tote-canvas", name: "canvas tote", tilt: 2 },
-  { variant: "notebook-wood", name: "wood notebook", tilt: -1.5 },
+  { product: "hoodie", colour: "black", preset: "left-chest", name: "hoodie", tilt: -3 },
+  { product: "tee", colour: "white", view: "back", preset: "full-back", name: "tee back", tilt: 2 },
+  { product: "tumbler", colour: "sage", preset: "center", name: "tumbler", tilt: -1.5 },
 ];
 
 export default function StudioTeaser({ tag = "Mock-up Studio" }) {
@@ -20,8 +20,8 @@ export default function StudioTeaser({ tag = "Mock-up Studio" }) {
             Your logo, on the real thing, <em>in ten seconds.</em>
           </h2>
           <p className="lede">
-            Upload a logo, pick a product and an ink, and see it on our own
-            production photos. Download the proof or send it straight to us.
+            Upload a logo, pick a product and a colour, and drag your logo
+            anywhere: chest, sleeve, full back. Download the proof or send it straight to us.
           </p>
           <Button asChild size="lg">
             <Link to="/studio">
@@ -31,8 +31,8 @@ export default function StudioTeaser({ tag = "Mock-up Studio" }) {
         </div>
         <ul className="teaser__proofs" aria-label="Example mock-ups">
           {samples.map((s, i) => (
-            <Reveal as="li" key={s.variant} rotate={s.tilt} delay={i * 0.08} className="teaser__proof">
-              <MockupCanvas variant={s.variant} label={`Example ${s.name} mock-up with the InkLook logo`} />
+            <Reveal as="li" key={s.name} rotate={s.tilt} delay={i * 0.08} className="teaser__proof">
+              <MockupCanvas product={s.product} colour={s.colour} view={s.view} preset={s.preset} label={`Example ${s.name} mock-up with the InkLook logo`} />
               <span className="teaser__caption mono">PROOF 0{i + 1}</span>
             </Reveal>
           ))}

@@ -38,10 +38,10 @@ copy lives in `src/data/siteData.js`; search the code for `PLACEHOLDER` or
 
 | # | What | Edit here |
 |---|------|-----------|
-| 16 | Blanks are InkLook production photos with the client print removed by an AI fill (LaMa). Check them at full size; a clean photo of each blank, shot without any print, will always look better. | `public/mockups/` |
-| 17 | **Missing from the Studio**: caps, mugs, travel cups, jackets, lanyards. The photos either had a hand in shot (mug, travel cup) or don't exist yet. A plain, evenly lit shot of each blank is all that's needed. | `src/studio/mockups.js` |
-| 18 | **Colours offered** in the Studio are only the ones photographed (tumbler: blush, slate, white, black; one colour for the rest). Add a photo per stocked colour to offer more. | `src/studio/mockups.js` |
-| 19 | Print areas were placed to match where the original client prints sat. Check them against real print specs. | `scripts/build_mockups.py` (the `P` list), mirrored in `src/studio/manifest.json` |
+| 16 | Products are **drawn templates** (front/back for wearables), not photos. Your swag photos are not used here. To switch a product to a real photo later, shoot the plain blank (front and back, flat, on white) and swap that product's drawing. | `src/studio/products.jsx` |
+| 17 | **Colour lists** per product are typical stock colours, not your actual inventory. Edit them to match what you can source. | `colours` in `src/studio/products.jsx` |
+| 18 | **Placement presets** (left chest, right chest, centre chest, full front, sleeves, pocket, below collar, upper back, full back, lower back and more) use common print positions. Prints can also be dragged anywhere. Check the preset sizes against your real print specs. | `presets` in `src/studio/products.jsx` |
+| 19 | Not in the Studio yet: jackets, lanyards, badges, stickers, diaries, gift boxes. | `src/studio/products.jsx` |
 
 ## Before going live (technical)
 

@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 
 // Real InkLook blanks. Each pull prints the InkLook logo on the next one.
 const pulls = [
-  { variant: "tee-black", name: "black tee" },
-  { variant: "tumbler-pink", name: "blush tumbler" },
-  { variant: "tote-canvas", name: "canvas tote" },
-  { variant: "hoodie-front", name: "black hoodie" },
-  { variant: "notebook-wood", name: "wood notebook" },
-  { variant: "sports-bottle", name: "sports bottle" },
+  { product: "tee", colour: "black", preset: "center-chest", name: "black tee" },
+  { product: "hoodie", colour: "heather", preset: "left-chest", name: "grey hoodie" },
+  { product: "tumbler", colour: "blush", preset: "center", name: "blush tumbler" },
+  { product: "tote", colour: "natural", preset: "center", name: "canvas tote" },
+  { product: "cap", colour: "navy", preset: "front", name: "navy cap" },
+  { product: "notebook", colour: "beech", preset: "center", name: "wood notebook" },
 ];
 
 function Misregistered({ children, className }) {
@@ -104,7 +104,8 @@ export default function Hero() {
             <div className="press__mesh" aria-hidden="true" />
             <div className="press__tee">
               <MockupCanvas
-                variant={colour.variant}
+                product={colour.product}
+                colour={colour.colour}
                 withLogo={false}
                 className="press__blank"
                 label={`Blank ${colour.name} on the press`}
@@ -114,7 +115,9 @@ export default function Hero() {
                 style={{ clipPath: `inset(0 ${100 - progress}% 0 0)` }}
               >
                 <MockupCanvas
-                  variant={colour.variant}
+                  product={colour.product}
+                  colour={colour.colour}
+                  preset={colour.preset}
                   label={`${colour.name} printed with the InkLook logo`}
                 />
               </div>

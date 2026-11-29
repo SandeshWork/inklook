@@ -1,62 +1,50 @@
-import { useEffect, useRef, useState } from "react";
-import { spec } from "../studio/mockups.js";
-import { loadBlank, loadImage, renderMockup } from "../studio/render.js";
+import { useEffect, useState } from "react";
+import ProductSvg from "../studio/ProductSvg.jsx";
+import { findColour, findPreset, findProduct } from "../studio/products.jsx";
+import { isDark } from "../studio/colour.js";
+import { loadImage, renderArt } from "../studio/art.js";
 
-const LOGO = "/inklook-logo.png";
-const LOGO_LIGHT = "/inklook-logo-light.png";
-// blanks where the light version of the logo reads better
-const DARK = ["tee-black", "hoodie-front", "hoodie-back", "tumbler-black", "sports-bottle", "notebook-black", "pen-black"];
+let samplePromise;
+function loadSamples() {
+  samplePromise ||= Promise.all([loadImage("/inklook-logo.png"), loadImage("/inklook-logo-light.png")]);
+  return samplePromise;
+}
 
-// One real-photo mock-up with the InkLook logo (or text) printed on it.
+// Static product preview with the InkLook logo printed at a preset.
 // Used by the hero press and the studio teaser.
-export default function MockupCanvas({
-  variant = "tee-black",
-  inkHex = "#f7f7f4",
-  logoMode = "full",
-  text = "",
-  withLogo = true,
-  scale = 1,
-  className,
-  label,
-}) {
-  const ref = useRef(null);
-  const [ready, setReady] = useState(false);
+export default function MockupCanvas({ product: productId = "tee", colour: colourId, preset, view = "front", withLogo = true, className, label }) {
+  const product = findProduct(productId);
+  const colour = findColour(product, colourId);
+  const [samples, setSamples] = useState(null);
 
   useEffect(() => {
     let live = true;
-    Promise.all([
-      loadBlank(variant),
-      withLogo ? loadImage(DARK.includes(variant) ? LOGO_LIGHT : LOGO) : Promise.resolve(null),
-      document.fonts.load('800 40px "Bricolage Grotesque"'),
-    ])
-      .then(([assets, logo]) => {
-        if (!live || !ref.current) return;
-        renderMockup(ref.current, assets, spec(variant), {
-          logo,
-          logoMode,
-          inkHex,
-          text,
-          scale,
-          offsetX: 0,
-          offsetY: 0,
-        });
-        setReady(true);
-      })
+    loadSamples()
+      .then((s) => live && setSamples(s))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [variant, inkHex, logoMode, text, withLogo, scale]);
+  }, []);
 
-  const s = spec(variant);
+  const pos = findPreset(product, view, preset || product.start.preset) ?? product.views[view].presets[0];
+  const prints = [];
+  const arts = {};
+  if (withLogo && samples) {
+    const logo = isDark(colour.hex) ? samples[1] : samples[0];
+    prints.push({ id: "p", view, ...pos });
+    arts.p = renderArt({ content: "logo", logo, logoKey: isDark(colour.hex) ? "sample-light" : "sample", mode: "full", ink: "#000" });
+  }
+
   return (
-    <canvas
-      ref={ref}
-      width={s?.w}
-      height={s?.h}
-      className={`mockcanvas ${ready ? "is-ready" : ""} ${className || ""}`}
-      role="img"
-      aria-label={label || "Product mock-up"}
+    <ProductSvg
+      product={product}
+      view={view}
+      colour={colour.hex}
+      prints={prints}
+      arts={arts}
+      className={`mockcanvas is-ready ${className || ""}`}
+      title={label || `${colour.label} ${product.label} mock-up`}
     />
   );
 }
